@@ -2,7 +2,7 @@
 
 <img src="docs/assets/mascot.svg" width="180" alt="뿔이 나고 방망이를 든 도트 캐릭터">
 
-# Ttuk Ttak · 뚝딱
+# Ttuk Ttak
 
 ### AI로 개발은 다들 하는데, 협업은 좀 어렵지 않나요?
 
