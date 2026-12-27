@@ -48,16 +48,16 @@ def _user_controller(endpoints):
         for name in endpoints
     )
     return (
-        'package com.sqi.user.controller;\n\n@RestController\n@RequestMapping("/api/users")\n'
+        'package com.acme.user.controller;\n\n@RestController\n@RequestMapping("/api/users")\n'
         f"public class UserController {{\n    private final UserService userService;\n{methods}}}\n"
     )
 
 
 def _project(root, user_endpoints=("list", "detail")):
     """user(컨트롤러·서비스·매퍼·XML → TB_USER)와 code(컨트롤러·서비스) 두 도메인."""
-    _write(root, "src/main/java/com/sqi/user/controller/UserController.java", _user_controller(user_endpoints))
-    _write(root, "src/main/java/com/sqi/user/service/UserService.java", textwrap.dedent("""\
-        package com.sqi.user.service;
+    _write(root, "src/main/java/com/acme/user/controller/UserController.java", _user_controller(user_endpoints))
+    _write(root, "src/main/java/com/acme/user/service/UserService.java", textwrap.dedent("""\
+        package com.acme.user.service;
 
         @Service
         public class UserService {
@@ -68,8 +68,8 @@ def _project(root, user_endpoints=("list", "detail")):
             }
         }
         """))
-    _write(root, "src/main/java/com/sqi/user/mapper/UserMapper.java", textwrap.dedent("""\
-        package com.sqi.user.mapper;
+    _write(root, "src/main/java/com/acme/user/mapper/UserMapper.java", textwrap.dedent("""\
+        package com.acme.user.mapper;
 
         @Mapper
         public interface UserMapper {
@@ -78,12 +78,12 @@ def _project(root, user_endpoints=("list", "detail")):
         """))
     _write(root, "src/main/resources/mapper/user/UserMapper.xml", textwrap.dedent("""\
         <?xml version="1.0" encoding="UTF-8"?>
-        <mapper namespace="com.sqi.user.mapper.UserMapper">
+        <mapper namespace="com.acme.user.mapper.UserMapper">
             <select id="list">SELECT USER_ID FROM TB_USER</select>
         </mapper>
         """))
-    _write(root, "src/main/java/com/sqi/code/controller/CodeController.java", textwrap.dedent("""\
-        package com.sqi.code.controller;
+    _write(root, "src/main/java/com/acme/code/controller/CodeController.java", textwrap.dedent("""\
+        package com.acme.code.controller;
 
         @RestController
         public class CodeController {
@@ -95,8 +95,8 @@ def _project(root, user_endpoints=("list", "detail")):
             }
         }
         """))
-    _write(root, "src/main/java/com/sqi/code/service/CodeService.java", textwrap.dedent("""\
-        package com.sqi.code.service;
+    _write(root, "src/main/java/com/acme/code/service/CodeService.java", textwrap.dedent("""\
+        package com.acme.code.service;
 
         @Service
         public class CodeService {
@@ -255,7 +255,7 @@ class BuildMapTests(unittest.TestCase):
         _git(self.root, "add", "-A")
         _git(self.root, "commit", "-q", "-m", "base")
         _git(self.root, "checkout", "-q", "-b", "feature")
-        _write(self.root, "src/main/java/com/sqi/user/controller/UserController.java", _user_controller(("list", "detail")))
+        _write(self.root, "src/main/java/com/acme/user/controller/UserController.java", _user_controller(("list", "detail")))
         _git(self.root, "commit", "-q", "-am", "detail 추가")
 
         report = self.build(changed_since="main")

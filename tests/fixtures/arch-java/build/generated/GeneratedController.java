@@ -1,4 +1,4 @@
-package com.sqi.generated;
+package com.acme.generated;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;

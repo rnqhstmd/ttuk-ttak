@@ -1,7 +1,7 @@
 """PR #104(보조 스킬 경계 보강·요구사항 문답) 병합 후 독립 리뷰 지적의 문서 계약 회귀 검사.
 
 리뷰 원문은 세션 scratchpad의 review-docs·review-analysis·review-delivery 보고서이고,
-반영 결과는 .dev/fix-gx-work-audit/merge-review.md에 정리한다.
+항목 번호는 당시 리뷰 기록을 따른다.
 """
 
 from pathlib import Path

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mapper namespace="com.sqi.board.BoardDAO">
+<mapper namespace="com.acme.board.BoardDAO">
   <select id="selectList" resultType="map">
     SELECT BOARD_ID, TITLE FROM TB_BOARD WHERE USE_YN = 'Y'
   </select>

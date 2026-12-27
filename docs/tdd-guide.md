@@ -1,6 +1,6 @@
 # TDD 가이드 — 개념부터 tdd 적용까지
 
-> 대상: GX 사업본부 개발자
+> 대상: Ttuk Ttak으로 개발하는 사람
 > 범위: TDD의 목표·목적·필요성(왜) → 수행 방법(어떻게) → `ttuk-ttak:tdd`로 적용하는 법(우리 환경에서 실제로)
 > 관련 문서: [사용 가이드](guide.md) · [설계 결정](design-decisions.md) · 스킬 원문 `.claude/skills/tdd/`
 

@@ -24,7 +24,7 @@ class CurrentRunTests(unittest.TestCase):
         return self.builder.build_map(self.root, self.output, archify_command=self.command)
 
     def test_failed_validation_does_not_reuse_previous_success(self):
-        controller = self.root / "src/main/java/com/sqi/user/controller/UserController.java"
+        controller = self.root / "src/main/java/com/acme/user/controller/UserController.java"
         controller.write_text(controller.read_text(encoding="utf-8").replace("UserService userService;", "CodeService userService;"), encoding="utf-8")
         first = self.build()
         self.assertEqual(first["validation_status"], "verified")
@@ -102,7 +102,7 @@ class CurrentRunTests(unittest.TestCase):
         self.assertIn("CodeService", page)
 
     def test_first_partial_refresh_disables_unrendered_domain_and_external_links(self):
-        controller = self.root / "src/main/java/com/sqi/user/controller/UserController.java"
+        controller = self.root / "src/main/java/com/acme/user/controller/UserController.java"
         controller.write_text(controller.read_text(encoding="utf-8").replace("UserService userService;", "CodeService userService;"), encoding="utf-8")
         result = self.partial()
         self.assertFalse((self.output / "domains/code.html").exists())
@@ -190,7 +190,7 @@ class CurrentRunTests(unittest.TestCase):
             for entry in entries:
                 entry.pop("detail_anchor_prefix", None)
         manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
-        controller = self.root / "src/main/java/com/sqi/user/controller/UserController.java"
+        controller = self.root / "src/main/java/com/acme/user/controller/UserController.java"
         controller.write_text(controller.read_text(encoding="utf-8").replace("UserService userService;", "CodeService userService;"), encoding="utf-8")
         result = self.partial()
         page = Path(result["index_path"]).read_text(encoding="utf-8")

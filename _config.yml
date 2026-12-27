@@ -6,7 +6,6 @@ plugins:
 
 exclude:
   - .claude
-  - docs/superpowers
   - context
   - .tmp-imgs
   - "*.py"

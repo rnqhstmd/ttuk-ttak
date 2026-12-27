@@ -52,13 +52,13 @@ class JavaSpringScanTests(unittest.TestCase):
 
     def test_files_index_maps_path_to_node_ids(self):
         result = self.scan(FIXTURE)
-        key = "src/main/java/com/sqi/auth/LoginService.java"
+        key = "src/main/java/com/acme/auth/LoginService.java"
         self.assertIn(key, result["files"])
         self.assertTrue(all(nid in {n["id"] for n in result["nodes"]} for nid in result["files"][key]))
 
     def test_changed_files_limits_scan_scope(self):
-        result = self.scan(FIXTURE, changed_files=["src/main/java/com/sqi/auth/LoginService.java"])
-        self.assertEqual({"src/main/java/com/sqi/auth/LoginService.java"}, set(result["files"]))
+        result = self.scan(FIXTURE, changed_files=["src/main/java/com/acme/auth/LoginService.java"])
+        self.assertEqual({"src/main/java/com/acme/auth/LoginService.java"}, set(result["files"]))
 
     def test_excluded_directories_are_not_scanned(self):
         result = self.scan(FIXTURE)
@@ -335,7 +335,7 @@ class EgovMapperNamespaceTests(unittest.TestCase):
         self.assertTrue(any(r == "reads" for _, _, r in edges), edges)
 
     def test_ibatis_sqlmap_xml_resolves_via_namespace(self):
-        # 실측(GSEED Gseed_Web_Renew): 매퍼 11개 전부 MyBatis3 <mapper>가 아니라
+        # 실측(iBatis를 쓰는 JSP 프로젝트): 매퍼 11개 전부 MyBatis3 <mapper>가 아니라
         # iBATIS 2.0 <sqlMap namespace="BoardDao">(점 없는 짧은 이름) 관례를 쓴다.
         result = self.scan(IBATIS_MAPPER_FIXTURE)
         edges = [(e["source"], e["target"], e["relation"]) for e in result["edges"]]
@@ -374,17 +374,17 @@ class DaoStemCollisionTests(unittest.TestCase):
         )
 
     def test_namespace_disambiguates_dao_stem_collision(self):
-        # 리뷰어 재현: com/sqi/a/BoardDAO.java·com/sqi/b/BoardDAO.java가 있고 매퍼
-        # namespace가 com.sqi.a.BoardDAO를 가리키면 반드시 a로 배선돼야 한다.
+        # 리뷰어 재현: com/acme/a/BoardDAO.java·com/acme/b/BoardDAO.java가 있고 매퍼
+        # namespace가 com.acme.a.BoardDAO를 가리키면 반드시 a로 배선돼야 한다.
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._write_dao(root, "com.sqi.a")
-            self._write_dao(root, "com.sqi.b")
+            self._write_dao(root, "com.acme.a")
+            self._write_dao(root, "com.acme.b")
             mapper = root / "mappers" / "BoardMapper.xml"
             mapper.parent.mkdir(parents=True, exist_ok=True)
             mapper.write_text(
                 '<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<mapper namespace="com.sqi.a.BoardDAO">\n'
+                '<mapper namespace="com.acme.a.BoardDAO">\n'
                 '  <select id="selectBoard" resultType="map">\n'
                 "    SELECT BOARD_ID, TITLE FROM TB_BOARD WHERE USE_YN = 'Y'\n"
                 "  </select>\n"
@@ -395,8 +395,8 @@ class DaoStemCollisionTests(unittest.TestCase):
 
         reads_edges = [e for e in result["edges"] if e["relation"] == "reads"]
         self.assertEqual(1, len(reads_edges), result)
-        self.assertIn("com-sqi-a-BoardDAO", reads_edges[0]["source"])
-        self.assertNotIn("com-sqi-b-BoardDAO", reads_edges[0]["source"])
+        self.assertIn("com-acme-a-BoardDAO", reads_edges[0]["source"])
+        self.assertNotIn("com-acme-b-BoardDAO", reads_edges[0]["source"])
         self.assertEqual([], result["unresolved_edges"])
 
     def test_unresolvable_dao_stem_collision_is_reported_not_wrongly_wired(self):
@@ -404,8 +404,8 @@ class DaoStemCollisionTests(unittest.TestCase):
         # 버린 뒤 unresolved_edges에 남긴다. 잘못 배선하는 것보다 안전하다.
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._write_dao(root, "com.sqi.a")
-            self._write_dao(root, "com.sqi.b")
+            self._write_dao(root, "com.acme.a")
+            self._write_dao(root, "com.acme.b")
             mapper = root / "mappers" / "BoardMapper.xml"
             mapper.parent.mkdir(parents=True, exist_ok=True)
             mapper.write_text(
@@ -426,7 +426,7 @@ class DaoStemCollisionTests(unittest.TestCase):
 
 class LegacyEncodingTests(unittest.TestCase):
     """오래된 한국어 JSP·Java 코드베이스는 CP949로 저장된 파일이 섞여 있는 경우가 흔하다
-    (실측: GSEED Gseed_Web_Renew, JSP 81개 중 2개가 CP949). utf-8로만 읽으면
+    (실측: JSP 81개 중 2개가 CP949). utf-8로만 읽으면
     UnicodeDecodeError가 스캔 전체를 중단시킨다 - 파일 하나 때문에 나머지 수백 개의
     결과까지 잃는 것은 정직하지 않다."""
 
@@ -457,16 +457,16 @@ class FacadeScanTests(unittest.TestCase):
         self.by_label = {node["label"]: node for node in self.result["nodes"]}
 
     def test_component_facade_becomes_a_service_node(self):
-        self.assertEqual(self.by_label["RebFacade"]["kind"], "service")
+        self.assertEqual(self.by_label["ReportFacade"]["kind"], "service")
 
     def test_chain_runs_through_the_facade(self):
         pairs = {(edge["source"], edge["target"]) for edge in self.result["edges"]}
-        api = self.by_label["RebController.list"]["id"]
-        facade = self.by_label["RebFacade"]["id"]
-        service = self.by_label["RebService"]["id"]
+        api = self.by_label["ReportController.list"]["id"]
+        facade = self.by_label["ReportFacade"]["id"]
+        service = self.by_label["ReportService"]["id"]
         self.assertIn((api, facade), pairs)
         self.assertIn((facade, service), pairs)
-        self.assertNotIn("RebFacade", {edge["target"] for edge in self.result["unresolved_edges"]})
+        self.assertNotIn("ReportFacade", {edge["target"] for edge in self.result["unresolved_edges"]})
 
     def test_other_component_utilities_stay_out_of_the_map(self):
         # D3: 진입점 체인만 - @Component 유틸까지 넣지 않는다.
@@ -490,53 +490,53 @@ class FacadeImplMergeTests(unittest.TestCase):
     def test_facade_impl_merges_into_its_interface_and_chain_reaches_the_service(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._write(root, "com/sqi/reb/facade/RebFacade.java", (
-                "package com.sqi.reb.facade;\n\n"
-                "public interface RebFacade {\n"
+            self._write(root, "com/acme/report/facade/ReportFacade.java", (
+                "package com.acme.report.facade;\n\n"
+                "public interface ReportFacade {\n"
                 "    String list();\n"
                 "}\n"
             ))
-            self._write(root, "com/sqi/reb/facade/RebFacadeImpl.java", (
-                "package com.sqi.reb.facade;\n\n"
+            self._write(root, "com/acme/report/facade/ReportFacadeImpl.java", (
+                "package com.acme.report.facade;\n\n"
                 "@Component\n"
-                "public class RebFacadeImpl implements RebFacade {\n"
-                "    private final RebService rebService;\n\n"
+                "public class ReportFacadeImpl implements ReportFacade {\n"
+                "    private final ReportService reportService;\n\n"
                 "    public String list() {\n"
-                "        return rebService.list();\n"
+                "        return reportService.list();\n"
                 "    }\n"
                 "}\n"
             ))
-            self._write(root, "com/sqi/reb/service/RebService.java", (
-                "package com.sqi.reb.service;\n\n"
+            self._write(root, "com/acme/report/service/ReportService.java", (
+                "package com.acme.report.service;\n\n"
                 "@Service\n"
-                "public class RebService {\n"
+                "public class ReportService {\n"
                 "    public String list() {\n"
                 "        return \"\";\n"
                 "    }\n"
                 "}\n"
             ))
-            self._write(root, "com/sqi/reb/controller/RebController.java", (
-                "package com.sqi.reb.controller;\n\n"
+            self._write(root, "com/acme/report/controller/ReportController.java", (
+                "package com.acme.report.controller;\n\n"
                 "@RestController\n"
-                "@RequestMapping(\"/api/reb\")\n"
-                "public class RebController {\n"
-                "    private final RebFacade rebFacade;\n\n"
+                "@RequestMapping(\"/api/report\")\n"
+                "public class ReportController {\n"
+                "    private final ReportFacade reportFacade;\n\n"
                 "    @GetMapping(\"/list\")\n"
                 "    public String list() {\n"
-                "        return rebFacade.list();\n"
+                "        return reportFacade.list();\n"
                 "    }\n"
                 "}\n"
             ))
             result = self.scan(root)
 
         by_label = {n["label"]: n for n in result["nodes"] if n["kind"] == "service"}
-        self.assertIn("RebFacade", by_label)
-        self.assertNotIn("RebFacadeImpl", by_label)
+        self.assertIn("ReportFacade", by_label)
+        self.assertNotIn("ReportFacadeImpl", by_label)
 
         by_id = {n["id"]: n for n in result["nodes"]}
         pairs = {(by_id[e["source"]]["label"], by_id[e["target"]]["label"]) for e in result["edges"]}
-        self.assertIn(("RebController.list", "RebFacade"), pairs)
-        self.assertIn(("RebFacade", "RebService"), pairs)
+        self.assertIn(("ReportController.list", "ReportFacade"), pairs)
+        self.assertIn(("ReportFacade", "ReportService"), pairs)
 
 
 if __name__ == "__main__":

@@ -617,7 +617,7 @@ class VisualFallbackRenderingTests(unittest.TestCase):
         self.assertNotIn('<pre class="mermaid">', html_text)
 
     def test_node_card_heading_css_wraps_long_tokens(self):
-        # 버그 C(2026-09-21 컨트롤러가 reb.html에서 발견): RebController.download...
+        # 버그 C(2026-09-21 컨트롤러가 report.html에서 발견): ReportController.download...
         # 같은 긴 토큰이 h3에 overflow-wrap이 없어 옆 카드를 침범했다.
         css_path = MODULE_PATH.parent.parent / "templates" / "fallback.css"
         css_text = css_path.read_text(encoding="utf-8")
