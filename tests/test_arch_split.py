@@ -42,8 +42,8 @@ def ir_two_domains() -> dict:
     return {
         "schema_version": 1, "view": "service", "locale": "ko-KR", "title": "t",
         "nodes": [
-            _node("n-auth", "src/main/java/com/sqisoft/gx/auth/service/AuthService.java"),
-            _node("n-code", "src/main/java/com/sqisoft/gx/code/service/CodeService.java"),
+            _node("n-auth", "src/main/java/com/acmesoft/app/auth/service/AuthService.java"),
+            _node("n-code", "src/main/java/com/acmesoft/app/code/service/CodeService.java"),
         ],
         "edges": [],
     }
@@ -53,8 +53,8 @@ def ir_shared_table() -> dict:
     return {
         "schema_version": 1, "view": "service", "locale": "ko-KR", "title": "t",
         "nodes": [
-            _node("n-auth", "src/main/java/com/sqisoft/gx/auth/repository/AuthRepository.java", kind="repository"),
-            _node("n-code", "src/main/java/com/sqisoft/gx/code/repository/CodeRepository.java", kind="repository"),
+            _node("n-auth", "src/main/java/com/acmesoft/app/auth/repository/AuthRepository.java", kind="repository"),
+            _node("n-code", "src/main/java/com/acmesoft/app/code/repository/CodeRepository.java", kind="repository"),
             _table_node("ttuk-table--TB_USER", "TB_USER"),
         ],
         "edges": [
@@ -68,8 +68,8 @@ def ir_cross_domain() -> dict:
     return {
         "schema_version": 1, "view": "service", "locale": "ko-KR", "title": "t",
         "nodes": [
-            _node("n-user", "src/main/java/com/sqisoft/gx/user/service/UserService.java"),
-            _node("n-auth", "src/main/java/com/sqisoft/gx/auth/service/AuthService.java"),
+            _node("n-user", "src/main/java/com/acmesoft/app/user/service/UserService.java"),
+            _node("n-auth", "src/main/java/com/acmesoft/app/auth/service/AuthService.java"),
         ],
         "edges": [_edge("n-user", "n-auth")],
     }
@@ -78,13 +78,13 @@ def ir_cross_domain() -> dict:
 class DomainOfTests(unittest.TestCase):
     def test_domain_is_segment_before_layer_dir(self):
         # SEF: .../modules/auth/controller/AuthController.java
-        self.assertEqual(domain_of("webframework-public/src/main/java/com/sqisoft/sef/modules/auth/controller/AuthController.java"), "auth")
-        # GSEED: .../gseed/board/controller/BoardController.java
-        self.assertEqual(domain_of("src/main/java/com/sqisoft/gseed/board/controller/BoardController.java"), "board")
+        self.assertEqual(domain_of("webframework-public/src/main/java/com/acmesoft/sef/modules/auth/controller/AuthController.java"), "auth")
+        # JSP 프로젝트: .../sample/board/controller/BoardController.java
+        self.assertEqual(domain_of("src/main/java/com/acmesoft/sample/board/controller/BoardController.java"), "board")
 
     def test_layer_dir_named_api_still_yields_owning_domain(self):
         # `api`는 계층 이름이자 도메인 이름일 수 있다. 계층으로 먼저 소비하지 않는다.
-        self.assertEqual(domain_of("src/main/java/com/sqisoft/gseed/api/controller/ApiController.java"), "api")
+        self.assertEqual(domain_of("src/main/java/com/acmesoft/sample/api/controller/ApiController.java"), "api")
 
     def test_unknown_layout_falls_back_to_parent_dir(self):
         self.assertEqual(domain_of("src/main/java/com/example/Foo.java"), "example")
@@ -93,7 +93,7 @@ class DomainOfTests(unittest.TestCase):
         self.assertIsNone(domain_of(""))
 
     def test_facade_folder_is_a_layer_not_a_domain(self):
-        self.assertEqual(domain_of("src/main/java/com/sqi/reb/facade/RebFacade.java"), "reb")
+        self.assertEqual(domain_of("src/main/java/com/acme/report/facade/ReportFacade.java"), "report")
 
     def test_facade_chain_stays_in_its_domain(self):
         # facade를 계층으로 보지 않으면 "facade" 가짜 도메인이 생겨 api→facade 엣지가 잘린다.
@@ -101,8 +101,8 @@ class DomainOfTests(unittest.TestCase):
         ir = {"schema_version": 1, "view": "service", "locale": "ko-KR", "title": "t",
               "nodes": result["nodes"], "edges": result["edges"]}
         parts = split_by_domain(ir)
-        self.assertEqual(sorted(parts), ["reb"])
-        self.assertNotIn("cross-domain-edge", parts["reb"]["missing_inputs"])
+        self.assertEqual(sorted(parts), ["report"])
+        self.assertNotIn("cross-domain-edge", parts["report"]["missing_inputs"])
 
 
 class SplitByDomainTests(unittest.TestCase):
@@ -141,12 +141,12 @@ class SplitByDomainTests(unittest.TestCase):
         # 없다(2026-09-18 최종 리뷰 M6). 무관한 도메인에 전체 목록을 복제하지 않는다.
         ir = ir_two_domains()
         ir["skipped"] = [
-            "src/main/java/com/sqisoft/gx/auth/service/BrokenAuth.java",
-            "src/main/java/com/sqisoft/gx/code/service/BrokenCode.java",
+            "src/main/java/com/acmesoft/app/auth/service/BrokenAuth.java",
+            "src/main/java/com/acmesoft/app/code/service/BrokenCode.java",
         ]
         parts = split_by_domain(ir)
-        self.assertEqual(parts["auth"]["skipped"], ["src/main/java/com/sqisoft/gx/auth/service/BrokenAuth.java"])
-        self.assertEqual(parts["code"]["skipped"], ["src/main/java/com/sqisoft/gx/code/service/BrokenCode.java"])
+        self.assertEqual(parts["auth"]["skipped"], ["src/main/java/com/acmesoft/app/auth/service/BrokenAuth.java"])
+        self.assertEqual(parts["code"]["skipped"], ["src/main/java/com/acmesoft/app/code/service/BrokenCode.java"])
 
     def test_unresolved_edges_are_attributed_to_the_source_domain(self):
         # scan()의 unresolved_edges(관계 미해소)도 같은 이유로 보존한다.

@@ -681,7 +681,7 @@ def _resolve_mapper_source(
 
     eGovFrame 관례(`Board_SQL.xml` + `BoardDao.java`)는 파일명 치환만으로는 맞지 않는다 -
     매퍼의 `<mapper namespace="...">`가 실제 DAO의 완전한 클래스명을 담고 있다. 같은
-    단순명(stem)의 DAO가 여러 개면(예: `com/sqi/a/BoardDAO.java`·`com/sqi/b/BoardDAO.java`)
+    단순명(stem)의 DAO가 여러 개면(예: `com/acme/a/BoardDAO.java`·`com/acme/b/BoardDAO.java`)
     dao_by_stem만으로는 경로 사전순 마지막이 조용히 이긴다 - namespace의 완전한
     클래스명이 그 충돌을 가르는 정답 키다(2026-09-18 최종 리뷰 M5). 앞에서 하나로
     좁혀지면 뒤는 보지 않는다:

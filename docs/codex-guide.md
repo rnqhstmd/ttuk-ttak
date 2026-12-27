@@ -8,7 +8,7 @@ permalink: /codex/
 
 Ttuk Ttak은 프로젝트 지식 관리, 요구사항 정의, 설계·구현·리뷰·검증과 PR 생성을 지원하는 개발 워크플로입니다. Claude Code와 Codex에서 도메인 문서와 작업 계획을 정리하고, 테스트 주도 개발(TDD), 코드 리뷰, 최종 검증을 연결합니다. 설치 패키지는 `ttuk-ttak`이며 커밋·PR은 요청한 범위에 따라 진행합니다.
 
-**설치 → 프로젝트에서 Codex 실행 → 바로 work로 작업 요청** 순서로 시작합니다. 별도 설정 단계는 없으며 필요한 설정은 쓰는 스킬이 그때 채웁니다. 원본 oh-my-gx v4.0.0을 Windows Codex CLI 0.172.0에서 실측했습니다(아래 4절 끝).
+**설치 → 프로젝트에서 Codex 실행 → 바로 work로 작업 요청** 순서로 시작합니다. 별도 설정 단계는 없으며 필요한 설정은 쓰는 스킬이 그때 채웁니다. 이름을 바꾸기 전 v4.0.0을 Windows Codex CLI 0.172.0에서 실측했습니다(아래 4절 끝).
 
 ## 1. 설치
 
@@ -135,4 +135,4 @@ codex.cmd plugin list --json
 | 보호 훅이 안 보임 | `/hooks`에서 Ttuk Ttak 정의·신뢰 확인 |
 | 엣지케이스 조사 범위가 비어 있음 | 커밋된 변경의 `--base <ref>` 또는 확인할 파일·기능 지정 |
 
-원본 oh-my-gx v4.0.0은 2026-12-07 Windows Codex CLI 0.172.0에서 격리한 Codex 홈에 로컬 marketplace로 설치해 네 시나리오(작업 브랜치에서 수정하고 기존 미커밋 변경 보존, 계획만, `.env`를 뺀 커밋, 검증 전 커밋 차단)를 시나리오마다 1회 실행했고 모두 통과했습니다. 판정은 모델의 말이 아니라 파일과 Git 상태로 했습니다. 훅 실행(신뢰 등록 없음), 질문 UI와 응답 기록, 역할 위임, PR 생성, Linux, `workspace-write` 샌드박스는 확인하지 못했습니다. 역할 도구 목록은 권한을 강제하는 경계가 아닙니다. 시나리오와 증거 기준은 [Codex 실측 기록](https://github.com/rnqhstmd/ttuk-ttak/blob/main/tests/codex-smoke.md)을, 이전 버전(스킬 17개)의 실측은 [실측 보고서](https://github.com/rnqhstmd/ttuk-ttak/blob/main/docs/reports/2026-09-14-codex-validation.md)를 참고하세요.
+이름을 바꾸기 전 v4.0.0은 2026-12-07 Windows Codex CLI 0.172.0에서 격리한 Codex 홈에 로컬 marketplace로 설치해 네 시나리오(작업 브랜치에서 수정하고 기존 미커밋 변경 보존, 계획만, `.env`를 뺀 커밋, 검증 전 커밋 차단)를 시나리오마다 1회 실행했고 모두 통과했습니다. 판정은 모델의 말이 아니라 파일과 Git 상태로 했습니다. 훅 실행(신뢰 등록 없음), 질문 UI와 응답 기록, 역할 위임, PR 생성, Linux, `workspace-write` 샌드박스는 확인하지 못했습니다. 역할 도구 목록은 권한을 강제하는 경계가 아닙니다. 시나리오와 증거 기준은 [Codex 실측 기록](https://github.com/rnqhstmd/ttuk-ttak/blob/main/tests/codex-smoke.md)을 참고하세요.

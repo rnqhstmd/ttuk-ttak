@@ -1,6 +1,6 @@
 # Codex 하네스 어댑터
 
-이 저장소를 Codex CLI에서 작업할 때의 프로젝트 지침이다. 원본 oh-my-gx v4.0.0의 실측 기준은 **Codex CLI 0.172.0**(Windows, 2026-12-07, [Codex smoke 계약](../../tests/codex-smoke.md)의 X1~X4)이다. 실제 세션의 도구 스키마·모델 allowlist가 이 문서와 다르면 노출된 스키마를 우선한다. 소비 프로젝트에 설치된 스킬은 이 문서를 받지 않을 수 있으므로, 실행 규약의 배포 정본은 [codex-runtime.md](../skills/work/references/codex-runtime.md)다.
+이 저장소를 Codex CLI에서 작업할 때의 프로젝트 지침이다. 이름을 바꾸기 전 v4.0.0의 실측 기준은 **Codex CLI 0.172.0**(Windows, 2026-12-07, [Codex smoke 계약](../../tests/codex-smoke.md)의 X1~X4)이다. 실제 세션의 도구 스키마·모델 allowlist가 이 문서와 다르면 노출된 스키마를 우선한다. 소비 프로젝트에 설치된 스킬은 이 문서를 받지 않을 수 있으므로, 실행 규약의 배포 정본은 [codex-runtime.md](../skills/work/references/codex-runtime.md)다.
 
 ## 설치와 발견
 

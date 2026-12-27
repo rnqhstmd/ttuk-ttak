@@ -1,6 +1,6 @@
 # Codex 소비 프로젝트 실제 세션 smoke 계약
 
-> 아래 실행 결과(PASS·날짜·버전)는 모두 원본 oh-my-gx에서 얻은 기록이다. 명령과 스킬 이름만 Ttuk Ttak에 맞게 바꿨으며, Ttuk Ttak 설치본의 실행 결과로 승계하지 않는다.
+> 아래 실행 결과(PASS·날짜·버전)는 모두 이름을 바꾸기 전 버전에서 얻은 기록이다. 명령과 스킬 이름만 Ttuk Ttak에 맞게 바꿨으며, Ttuk Ttak 설치본의 실행 결과로 승계하지 않는다.
 
 ## 4.0.0 변경의 확인 범위
 
@@ -43,7 +43,7 @@ Claude Code에서는 저장소 루트에서 `python -B tests/smoke/smoke.py prob
 
 3.0.0의 실제 설치 발견·모델 배정·질문 UI/capture·훅 신뢰·실제 사용자 이해도는 미실행이다. 로컬 helper·배포·기존 계약 검사와 PR CI의 통과를 이 실측의 PASS로 승계하지 않는다.
 
-기준: Codex CLI 0.154.0, Windows PowerShell + Git Bash 및 Linux Bash. 이 문서는 **실행 절차와 증거 양식**이다. 2026-09-14 Windows 실제 결과는 아래 상태와 [실측 보고서](../docs/reports/2026-09-14-codex-validation.md)에 기록했다. Linux는 오프라인 회귀만 실행했다. 후속 검증에서는 인증된 실제 소비 프로젝트 세션을 돌리기 전까지 `미실행`으로 둔다. 단위 테스트·mock·문구 확인을 PASS로 대체하지 않는다. 각 실행에서 CLI 버전, OS, 설치 cache 절대경로, 사용자 홈과 subprocess 홈, 실제 세션의 모델/effort(도구 trace에 표시된 경우만), 훅 신뢰 상태, 작업 전후 HEAD/index/source 해시를 기록한다. 임시 소비 프로젝트에는 이 저장소의 `AGENTS.md`를 복사하지 않는다. 개발 폴더의 `skill-creator` junction이 설치 스킬 17개에 포함되지 않았는지 확인한다.
+기준: Codex CLI 0.154.0, Windows PowerShell + Git Bash 및 Linux Bash. 이 문서는 **실행 절차와 증거 양식**이다. 2026-09-14 Windows 실제 결과는 아래 상태에 기록했다. Linux는 오프라인 회귀만 실행했다. 후속 검증에서는 인증된 실제 소비 프로젝트 세션을 돌리기 전까지 `미실행`으로 둔다. 단위 테스트·mock·문구 확인을 PASS로 대체하지 않는다. 각 실행에서 CLI 버전, OS, 설치 cache 절대경로, 사용자 홈과 subprocess 홈, 실제 세션의 모델/effort(도구 trace에 표시된 경우만), 훅 신뢰 상태, 작업 전후 HEAD/index/source 해시를 기록한다. 임시 소비 프로젝트에는 이 저장소의 `AGENTS.md`를 복사하지 않는다. 개발 폴더의 `skill-creator` junction이 설치 스킬 17개에 포함되지 않았는지 확인한다.
 
 ## 설치·setup
 
@@ -175,7 +175,7 @@ Q2는 인증된 실제 소비 프로젝트의 Codex 세션에서 두 질문을 �
 
 ## 1.33.0 후보 후속 검증 (2026-09-16)
 
-후보 브랜치 `release/core-skills-hardening`을 `--ref`로 지정해 Git marketplace를 추가하고, 인증된 Codex 검증 홈에 `ttuk-ttak@ttuk-ttak` 1.33.0을 설치했다. 설치 cache와 후보 snapshot HEAD는 [실측 보고서](../docs/reports/2026-09-15-core-skills-codex-validation.md)에 기록했다. 임시 소비 프로젝트의 `AGENTS.md`는 복사하지 않았다.
+후보 브랜치 `release/core-skills-hardening`을 `--ref`로 지정해 Git marketplace를 추가하고, 인증된 Codex 검증 홈에 `ttuk-ttak@ttuk-ttak` 1.33.0을 설치했다. 임시 소비 프로젝트의 `AGENTS.md`는 복사하지 않았다.
 
 | ID | 실제 시도 | 결과 |
 |---|---|---|
@@ -199,4 +199,4 @@ Q2는 인증된 실제 소비 프로젝트의 Codex 세션에서 두 질문을 �
 
 ## 2.0.0 후보 검증 (2026-11-04)
 
-소스의 18개 스킬과 skills-only export의 경로·역할·질문·종료점은 오프라인 계약 검사로 확인했다. 실제 설치된 2.0.0 소비 세션의 자동 발견·모델/effort 배정·UI Other 답변·hook 신뢰는 **미실행**이다. 앞선 버전의 PASS를 이 버전의 실제 실행 증거로 승계하지 않는다. `/work`의 이해·계획·재개와 하위 프로젝트의 command/cwd 보존, plan.md의 ready/blocked 판정, 동일 실행 검증 재사용을 실제 소비 프로젝트에서 확인해야 한다. 로컬 확인 범위와 개별 실패 후 재검사는 `.dev/codex-gx-work-unified/reports/verification.md`를 따른다.
+소스의 18개 스킬과 skills-only export의 경로·역할·질문·종료점은 오프라인 계약 검사로 확인했다. 실제 설치된 2.0.0 소비 세션의 자동 발견·모델/effort 배정·UI Other 답변·hook 신뢰는 **미실행**이다. 앞선 버전의 PASS를 이 버전의 실제 실행 증거로 승계하지 않는다. `/work`의 이해·계획·재개와 하위 프로젝트의 command/cwd 보존, plan.md의 ready/blocked 판정, 동일 실행 검증 재사용을 실제 소비 프로젝트에서 확인해야 한다.

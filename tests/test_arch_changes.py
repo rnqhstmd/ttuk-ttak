@@ -71,10 +71,10 @@ class ChangeFieldValidationTests(unittest.TestCase):
 
 GIT = shutil.which("git")
 
-CONTROLLER_PATH = "src/main/java/com/sqi/user/controller/UserController.java"
-SERVICE_PATH = "src/main/java/com/sqi/user/service/UserService.java"
-MAPPER_PATH = "src/main/java/com/sqi/user/mapper/UserMapper.java"
-MAPPER_SOURCE = "package com.sqi.user.mapper;\n\n@Mapper\npublic interface UserMapper {\n    String list();\n}\n"
+CONTROLLER_PATH = "src/main/java/com/acme/user/controller/UserController.java"
+SERVICE_PATH = "src/main/java/com/acme/user/service/UserService.java"
+MAPPER_PATH = "src/main/java/com/acme/user/mapper/UserMapper.java"
+MAPPER_SOURCE = "package com.acme.user.mapper;\n\n@Mapper\npublic interface UserMapper {\n    String list();\n}\n"
 
 
 def _controller(endpoints):
@@ -83,7 +83,7 @@ def _controller(endpoints):
         for name in endpoints
     )
     return (
-        'package com.sqi.user.controller;\n\n@RestController\n@RequestMapping("/api/users")\n'
+        'package com.acme.user.controller;\n\n@RestController\n@RequestMapping("/api/users")\n'
         f"public class UserController {{\n    private final UserService userService;\n{methods}}}\n"
     )
 
@@ -91,7 +91,7 @@ def _controller(endpoints):
 def _service(with_mapper):
     field = "    private final UserMapper userMapper;\n" if with_mapper else ""
     return (
-        "package com.sqi.user.service;\n\n@Service\n"
+        "package com.acme.user.service;\n\n@Service\n"
         f'public class UserService {{\n{field}    public String list() {{\n        return "";\n    }}\n}}\n'
     )
 

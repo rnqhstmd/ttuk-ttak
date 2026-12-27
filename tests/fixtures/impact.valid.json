@@ -26,7 +26,7 @@
       "status": "verified",
       "evidence": [
         {
-          "file": "docs/superpowers/specs/2026-09-17-gx-visualize-design.md",
+          "file": "docs/visualize-guide.md",
           "line": 19,
           "kind": "design"
         }
@@ -39,7 +39,7 @@
       "status": "review",
       "evidence": [
         {
-          "file": "docs/superpowers/specs/2026-09-17-gx-visualize-design.md",
+          "file": "docs/visualize-guide.md",
           "line": 7,
           "kind": "design"
         }
