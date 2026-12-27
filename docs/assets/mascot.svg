@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 20 12" shape-rendering="crispEdges" role="img" aria-label="뿔 달린 도트 캐릭터 뚝딱">
+  <style>
+    .open { animation: open 5s step-end infinite }
+    .shut { opacity: 0; animation: shut 5s step-end infinite }
+    @keyframes open { 0% { opacity: 1 } 96% { opacity: 0 } }
+    @keyframes shut { 0% { opacity: 0 } 96% { opacity: 1 } }
+    @media (prefers-reduced-motion: reduce) { .open, .shut { animation: none } }
+  </style>
+  <path fill="#F2C14E" d="M4 0h1v1h-1z"/>
+  <path fill="#F2C14E" d="M11 0h1v1h-1z"/>
+  <path fill="#8A5A3C" d="M17 0h2v1h-2z"/>
+  <path fill="#F2C14E" d="M4 1h2v1h-2z"/>
+  <path fill="#F2C14E" d="M10 1h2v1h-2z"/>
+  <path fill="#8A5A3C" d="M16 1h1v1h-1z"/>
+  <path fill="#5F3B27" d="M17 1h1v1h-1z"/>
+  <path fill="#8A5A3C" d="M18 1h2v1h-2z"/>
+  <path fill="#D97757" d="M3 2h12v1h-12z"/>
+  <path fill="#8A5A3C" d="M16 2h3v1h-3z"/>
+  <path fill="#5F3B27" d="M19 2h1v1h-1z"/>
+  <path fill="#D97757" d="M3 3h12v1h-12z"/>
+  <path fill="#8A5A3C" d="M16 3h1v1h-1z"/>
+  <path fill="#5F3B27" d="M17 3h1v1h-1z"/>
+  <path fill="#8A5A3C" d="M18 3h2v1h-2z"/>
+  <path fill="#D97757" d="M3 4h2v1h-2z"/>
+  <path fill="#D97757" d="M5 4h1v1h-1z"/>
+  <path fill="#D97757" d="M6 4h6v1h-6z"/>
+  <path fill="#D97757" d="M12 4h1v1h-1z"/>
+  <path fill="#D97757" d="M13 4h2v1h-2z"/>
+  <path fill="#8A5A3C" d="M17 4h2v1h-2z"/>
+  <path fill="#D97757" d="M3 5h2v1h-2z"/>
+  <path fill="#D97757" d="M5 5h1v1h-1z"/>
+  <path fill="#D97757" d="M6 5h6v1h-6z"/>
+  <path fill="#D97757" d="M12 5h1v1h-1z"/>
+  <path fill="#D97757" d="M13 5h2v1h-2z"/>
+  <path fill="#8A5A3C" d="M17 5h2v1h-2z"/>
+  <path fill="#D97757" d="M1 6h18v1h-18z"/>
+  <path fill="#D97757" d="M1 7h18v1h-18z"/>
+  <path fill="#D97757" d="M3 8h12v1h-12z"/>
+  <path fill="#8A5A3C" d="M17 8h1v1h-1z"/>
+  <path fill="#B95A3E" d="M3 9h12v1h-12z"/>
+  <path fill="#D97757" d="M4 10h1v1h-1z"/>
+  <path fill="#D97757" d="M6 10h1v1h-1z"/>
+  <path fill="#D97757" d="M11 10h1v1h-1z"/>
+  <path fill="#D97757" d="M13 10h1v1h-1z"/>
+  <path fill="#D97757" d="M4 11h1v1h-1z"/>
+  <path fill="#D97757" d="M6 11h1v1h-1z"/>
+  <path fill="#D97757" d="M11 11h1v1h-1z"/>
+  <path fill="#D97757" d="M13 11h1v1h-1z"/>
+  <path class="open" fill="#1F1A17" d="M5 4h1v2h-1zM12 4h1v2h-1z"/>
+  <path class="shut" fill="#1F1A17" d="M5 5h1v1h-1zM12 5h1v1h-1z"/>
+</svg>
