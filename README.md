@@ -1,10 +1,12 @@
 <div align="center">
 
+<img src="docs/assets/mascot.svg" width="180" alt="뿔이 나고 방망이를 든 도트 캐릭터">
+
 # Ttuk Ttak · 뚝딱
 
 ### AI로 개발은 다들 하는데, 협업은 좀 어렵지 않나요?
 
-<p><img src="docs/assets/demo.gif" width="800" alt="도트 애니메이션. 지은이 환불을 14일로 늘려 달라고 하자 도깨비불 둘이 .dev 책장에서 민수가 7일로 정한 기록을 찾아 바꿀지 묻는다. 바꾸고 커밋해 달라는 답을 듣고 계획, 테스트, 구현, 리뷰, 검증, 커밋 블록을 차례로 두드린 뒤 새 결정을 .dev에 남긴다."></p>
+[![소개 페이지](https://img.shields.io/badge/GitHub%20Pages-%EC%86%8C%EA%B0%9C%20%ED%8E%98%EC%9D%B4%EC%A7%80-D97757?style=for-the-badge&logo=github&logoColor=white)](https://rnqhstmd.github.io/ttuk-ttak/)
 
 </div>
 
@@ -101,4 +103,4 @@ context/          프로젝트 위키(LLM 위키). 지금의 용어, 정책, 요
 
 ## 문서
 
-[사용 가이드](docs/guide.md) · [Codex 가이드](docs/codex-guide.md) · [테스트가 없는 프로젝트라면](docs/test-harness-guide.md) · [변경 이력](CHANGELOG.md) · [소개 페이지](https://rnqhstmd.github.io/ttuk-ttak/)
+[사용 가이드](docs/guide.md) · [Codex 가이드](docs/codex-guide.md) · [테스트가 없는 프로젝트라면](docs/test-harness-guide.md) · [변경 이력](CHANGELOG.md)
