@@ -1,13 +1,13 @@
 {
   "name": "ttuk-ttak",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "프로젝트 지식 관리와 TDD 개발·실행 검증·PR을 지원합니다. v4.0.0에서 개발 스킬을 진행 순서 대신 목표·제약·완료 기준으로 다시 썼습니다.",
   "author": {
     "name": "rnqhstmd",
     "url": "https://github.com/rnqhstmd"
   },
-  "homepage": "https://rnqhstmd.github.io/ttutak/",
-  "repository": "https://github.com/rnqhstmd/ttutak",
+  "homepage": "https://rnqhstmd.github.io/ttuk-ttak/",
+  "repository": "https://github.com/rnqhstmd/ttuk-ttak",
   "license": "MIT",
   "keywords": [
     "java",
@@ -41,7 +41,7 @@
       "아이디어를 정리하고 계획까지만 만들어줘",
       "구현 끝났어. 빠진 엣지케이스를 조사해줘"
     ],
-    "websiteURL": "https://rnqhstmd.github.io/ttutak/",
+    "websiteURL": "https://rnqhstmd.github.io/ttuk-ttak/",
     "brandColor": "#2563EB"
   }
 }
