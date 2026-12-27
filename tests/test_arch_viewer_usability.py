@@ -264,15 +264,16 @@ const trace=[];
 try {
   let port;
   const started=Date.now();
-  while(Date.now()-started<15000) {
+  // CI의 Windows 러너에서는 Chrome의 첫 실행이 15초를 넘기도 한다.
+  while(Date.now()-started<60000) {
     try { port=(await readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];break; }
     catch { if(browser.exitCode!==null)throw Error('Chrome exited before CDP was ready');await delay(100); }
   }
   if(!port)throw Error('Chrome did not publish DevToolsActivePort');
-  const version=await (await fetch(`http://127.0.0.1:${port}/json/version`,{signal:AbortSignal.timeout(5000)})).json();
+  const version=await (await fetch(`http://127.0.0.1:${port}/json/version`,{signal:AbortSignal.timeout(30000)})).json();
   socket=new WebSocket(version.webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(Error('CDP connect timed out')),5000);
+    const timer=setTimeout(()=>reject(Error('CDP connect timed out')),30000);
     socket.onopen=()=>{clearTimeout(timer);resolve()};socket.onerror=error=>{clearTimeout(timer);reject(error)};
   });
   let next=0;
@@ -324,7 +325,7 @@ try {
                 shutil.copyfile(path, artifact_dir / 'viewer.html')
                 shutil.copyfile(driver, artifact_dir / 'check-viewer.mjs')
             run = subprocess.run([node, str(driver), chrome, str(path), str(root / 'profile')],
-                                 capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=75)
+                                 capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
             if artifacts:
                 (artifact_dir / 'browser-stdout.json').write_text(run.stdout, encoding='utf-8')
                 (artifact_dir / 'browser-stderr.log').write_text(run.stderr, encoding='utf-8')
