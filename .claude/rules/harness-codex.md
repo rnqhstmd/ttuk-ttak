@@ -7,7 +7,7 @@
 Windows PowerShell 예시:
 
 ```powershell
-codex.cmd plugin marketplace add rnqhstmd/ttutak
+codex.cmd plugin marketplace add rnqhstmd/ttuk-ttak
 codex.cmd plugin add ttuk-ttak@ttuk-ttak
 codex.cmd plugin list --json
 ```
