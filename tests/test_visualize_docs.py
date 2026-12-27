@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -78,7 +79,9 @@ class VisualizePublicDocsTests(unittest.TestCase):
 
         self.assertIn("visualize", readme)
         self.assertIn("docs/visualize-guide.md", readme)
-        self.assertIn("Ttuk Ttak 스킬 13개", readme)
+        for skill in sorted(path.parent.name for path in (ROOT / ".claude/skills").glob("*/SKILL.md")):
+            with self.subTest(skill=skill):
+                self.assertRegex(readme, rf"(?<![\w-]){re.escape(skill)}(?![\w-])")
         guide = self.read(ROOT / "docs/visualize-guide.md")
 
         for term in (
@@ -96,6 +99,21 @@ class VisualizePublicDocsTests(unittest.TestCase):
 
         self.assertIn("실행에 실패하면", guide)
         self.assertIn("운영 토폴로지", guide)
+
+    def test_install_commands_point_to_the_manifest_repository(self):
+        repository = self.load_json(CLAUDE_MANIFEST)["repository"].removeprefix("https://github.com/")
+        for name in ("README.md", "index.html", "docs/codex-guide.md", "tests/codex-smoke.md", ".claude/rules/harness-codex.md"):
+            commands = re.findall(r"plugin marketplace add ([\w.-]+/[\w.-]+)", self.read(ROOT / name))
+            with self.subTest(path=name):
+                self.assertTrue(commands, "marketplace install command is missing")
+                self.assertEqual(set(commands), {repository})
+
+    def test_readme_links_and_images_exist(self):
+        targets = re.findall(r'\]\(([^)#\s]+)[^)]*\)|src="([^"]+)"', self.read(README))
+        for target in filter(None, (markdown or html for markdown, html in targets)):
+            if "://" not in target:
+                with self.subTest(target=target):
+                    self.assertTrue((ROOT / target).exists())
 
     def test_github_pages_publishes_accessible_visualization_feature(self):
         page = self.read(INDEX)

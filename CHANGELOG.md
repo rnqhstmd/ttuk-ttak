@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.1.1 (2026-12-27) — README 새로 쓰기, 저장소 이름을 ttuk-ttak으로 변경
+
+- 저장소가 `rnqhstmd/ttutak`에서 `rnqhstmd/ttuk-ttak`으로 바뀌었다. 옛 주소로 등록한 마켓플레이스는 GitHub가 새 주소로 넘겨 주므로 다시 등록하지 않아도 된다. 소개 페이지는 `https://rnqhstmd.github.io/ttuk-ttak/`로 옮겼고, 옛 페이지 주소는 열리지 않는다.
+- README를 짧게 다시 썼다. 팀에서 쓸 때 달라지는 점, 실제 답변 예시, 스킬 구성을 앞에 두고 자세한 설명은 `docs/`로 넘겼다. 맨 위 도트 애니메이션은 `docs/assets/demo.py`로 다시 그릴 수 있다.
+- 스킬과 훅의 동작은 4.1.0과 같다.
+
+---
+
 ## v4.1.0 (2026-12-12) — oh-my-gx v4.1.0 소스로 전면 교체
 
 oh-my-gx v4.1.0(커밋 `83e5116`)의 전체 소스로 기존 뚝딱 소스를 교체했다. 문서와 코드가 원본의 버전 번호(v3.x·v4.x)를 전제로 설명하므로 번호도 4.1.0으로 맞췄고, 3.x는 건너뛴다.
@@ -34,7 +42,7 @@ oh-my-gx v4.1.0(커밋 `83e5116`)의 전체 소스로 기존 뚝딱 소스를 �
 - 설치·사용 문서와 홈페이지를 새 브랜드로 갱신. 기존 설치는 구형 플러그인을 제거한 후 이전.
 
 ### Validation
-- 현재 버전의 검증 범위는 [이식 보고서](https://github.com/rnqhstmd/ttutak/blob/v2.0.0/docs/migration-2.0.0.md)에 기록. upstream 과거 보고서는 원본 출처를 보존하며 이 버전의 검증으로 간주하지 않음.
+- 현재 버전의 검증 범위는 [이식 보고서](https://github.com/rnqhstmd/ttuk-ttak/blob/v2.0.0/docs/migration-2.0.0.md)에 기록. upstream 과거 보고서는 원본 출처를 보존하며 이 버전의 검증으로 간주하지 않음.
 
 ---
 

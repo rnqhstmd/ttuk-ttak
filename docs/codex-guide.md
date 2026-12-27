@@ -21,7 +21,7 @@ Codex 로그인, Git, Python 3.10 이상이 필요합니다. Windows에서는 Gi
 Windows PowerShell에서 기본 배포를 설치합니다.
 
 ```powershell
-codex.cmd plugin marketplace add rnqhstmd/ttutak
+codex.cmd plugin marketplace add rnqhstmd/ttuk-ttak
 codex.cmd plugin add ttuk-ttak@ttuk-ttak
 codex.cmd plugin list --json
 ```
@@ -90,7 +90,7 @@ ttuk-ttak:pull-request로 main 대상 PR을 만들어줘.
 
 ### 질문 대기와 모델 배정
 
-필수 선택·승인 질문은 본문과 선택지를 대화에 표시하고 실제 답변을 기다립니다. 비동기 질문 등록이나 추천 항목 선택 상태는 답변으로 취급하지 않습니다. 자연어로 답해도 같은 계획에 대한 실제 응답이면 기존 질문에 기록하고 그 실행을 이어갑니다. 무인 실행에서 필수 답변을 받을 수 없으면 중단 사유를 남깁니다. 도구 용도 제한과 기록·재개 절차는 [질문 계약](https://github.com/rnqhstmd/ttutak/blob/main/.claude/skills/work/references/codex-questions.md)을 참고하세요.
+필수 선택·승인 질문은 본문과 선택지를 대화에 표시하고 실제 답변을 기다립니다. 비동기 질문 등록이나 추천 항목 선택 상태는 답변으로 취급하지 않습니다. 자연어로 답해도 같은 계획에 대한 실제 응답이면 기존 질문에 기록하고 그 실행을 이어갑니다. 무인 실행에서 필수 답변을 받을 수 없으면 중단 사유를 남깁니다. 도구 용도 제한과 기록·재개 절차는 [질문 계약](https://github.com/rnqhstmd/ttuk-ttak/blob/main/.claude/skills/work/references/codex-questions.md)을 참고하세요.
 
 자식 모델은 설치된 정책 helper가 현재 spawn 허용 목록과 effort를 확인해 결정합니다. Ttuk Ttak 역할 9개는 모두 high 티어(Claude Code의 Opus)이며, 기본으로 최신 허용 Astra를 effort low로 씁니다. 세션이 직접 하는 구현은 현재 메인 모델을 따릅니다. 미지원 계열을 대체했으면 그 사유를 표시합니다.
 
@@ -100,7 +100,7 @@ ttuk-ttak:pull-request로 main 대상 PR을 만들어줘.
 {"codex":{"modelTiers":{"high":{"family":"astra","reasoning_effort":"low"}}}}
 ```
 
-설정을 비워도 위 자동 최신 정책을 사용합니다. 특정 버전을 유지하려면 `family` 대신 `model`을 지정합니다. 날짜 snapshot·preview·별칭의 최신 순서는 모델 이름만으로 추측하지 않습니다. 호출별 요청 모델·effort와 확인 가능한 실제 관측값은 구분해 기록합니다. 정책 계산이 실제 앱 UI·하네스 모델 호출까지 검증한 것은 아닙니다. [모델 정책과 역할별 배정](https://github.com/rnqhstmd/ttutak/blob/main/.claude/skills/work/references/codex-models.md)를 참고하세요.
+설정을 비워도 위 자동 최신 정책을 사용합니다. 특정 버전을 유지하려면 `family` 대신 `model`을 지정합니다. 날짜 snapshot·preview·별칭의 최신 순서는 모델 이름만으로 추측하지 않습니다. 호출별 요청 모델·effort와 확인 가능한 실제 관측값은 구분해 기록합니다. 정책 계산이 실제 앱 UI·하네스 모델 호출까지 검증한 것은 아닙니다. [모델 정책과 역할별 배정](https://github.com/rnqhstmd/ttuk-ttak/blob/main/.claude/skills/work/references/codex-models.md)를 참고하세요.
 
 ## 3. Superpowers와 함께 사용
 
@@ -135,4 +135,4 @@ codex.cmd plugin list --json
 | 보호 훅이 안 보임 | `/hooks`에서 Ttuk Ttak 정의·신뢰 확인 |
 | 엣지케이스 조사 범위가 비어 있음 | 커밋된 변경의 `--base <ref>` 또는 확인할 파일·기능 지정 |
 
-원본 oh-my-gx v4.0.0은 2026-12-07 Windows Codex CLI 0.172.0에서 격리한 Codex 홈에 로컬 marketplace로 설치해 네 시나리오(작업 브랜치에서 수정하고 기존 미커밋 변경 보존, 계획만, `.env`를 뺀 커밋, 검증 전 커밋 차단)를 시나리오마다 1회 실행했고 모두 통과했습니다. 판정은 모델의 말이 아니라 파일과 Git 상태로 했습니다. 훅 실행(신뢰 등록 없음), 질문 UI와 응답 기록, 역할 위임, PR 생성, Linux, `workspace-write` 샌드박스는 확인하지 못했습니다. 역할 도구 목록은 권한을 강제하는 경계가 아닙니다. 시나리오와 증거 기준은 [Codex 실측 기록](https://github.com/rnqhstmd/ttutak/blob/main/tests/codex-smoke.md)을, 이전 버전(스킬 17개)의 실측은 [실측 보고서](https://github.com/rnqhstmd/ttutak/blob/main/docs/reports/2026-09-14-codex-validation.md)를 참고하세요.
+원본 oh-my-gx v4.0.0은 2026-12-07 Windows Codex CLI 0.172.0에서 격리한 Codex 홈에 로컬 marketplace로 설치해 네 시나리오(작업 브랜치에서 수정하고 기존 미커밋 변경 보존, 계획만, `.env`를 뺀 커밋, 검증 전 커밋 차단)를 시나리오마다 1회 실행했고 모두 통과했습니다. 판정은 모델의 말이 아니라 파일과 Git 상태로 했습니다. 훅 실행(신뢰 등록 없음), 질문 UI와 응답 기록, 역할 위임, PR 생성, Linux, `workspace-write` 샌드박스는 확인하지 못했습니다. 역할 도구 목록은 권한을 강제하는 경계가 아닙니다. 시나리오와 증거 기준은 [Codex 실측 기록](https://github.com/rnqhstmd/ttuk-ttak/blob/main/tests/codex-smoke.md)을, 이전 버전(스킬 17개)의 실측은 [실측 보고서](https://github.com/rnqhstmd/ttuk-ttak/blob/main/docs/reports/2026-09-14-codex-validation.md)를 참고하세요.

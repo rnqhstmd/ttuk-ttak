@@ -47,7 +47,7 @@ Claude Code에서는 저장소 루트에서 `python -B tests/smoke/smoke.py prob
 
 ## 설치·setup
 
-Windows 예시: `codex.cmd plugin marketplace add rnqhstmd/ttutak`, `codex.cmd plugin add ttuk-ttak@ttuk-ttak`, `codex.cmd plugin list --json`. Codex 입력창의 `/skills`에서 Ttuk Ttak 스킬을, `/hooks`에서 훅 정의와 사용자 신뢰를 확인한다. Git source(`source:url,url:./`)로 깨끗하게 설치한 cache와 개발용 local source(`source:local,path:./`)를 구분한다. Python/Bash/Git 실행 가능 여부를 확인한다.
+Windows 예시: `codex.cmd plugin marketplace add rnqhstmd/ttuk-ttak`, `codex.cmd plugin add ttuk-ttak@ttuk-ttak`, `codex.cmd plugin list --json`. Codex 입력창의 `/skills`에서 Ttuk Ttak 스킬을, `/hooks`에서 훅 정의와 사용자 신뢰를 확인한다. Git source(`source:url,url:./`)로 깨끗하게 설치한 cache와 개발용 local source(`source:local,path:./`)를 구분한다. Python/Bash/Git 실행 가능 여부를 확인한다.
 
 | ID | 입력·환경 | 필수 증거 | 상태 |
 |---|---|---|---|
