@@ -18,7 +18,7 @@ class TestExecutionContractTests(unittest.TestCase):
         return (ROOT / '.claude/skills' / relative).read_text(encoding='utf-8')
 
     def test_composite_hint_example_runs_once_from_repository_root(self):
-        hints = self.read('setup/references/project-type-hints.md')
+        hints = self.read('verify/references/project-type-hints.md')
         block = hints.split('## 복합 타입', 1)[1].split('```json', 1)[1].split('```', 1)[0]
         types = json.loads('{' + block.strip() + '}')
         spec = importlib.util.spec_from_file_location('test_plan_hint', HELPER)
@@ -404,26 +404,26 @@ class PathDetectTests(unittest.TestCase):
             self.projects(types)
 
     # The real consumer layout: path markers with commands that cd into the same directory.
-    KREB = {'java-spring': {'detect': ['backend/build.gradle.kts'],
+    SPLIT = {'java-spring': {'detect': ['backend/build.gradle.kts'],
                             'build': 'cd backend && ./gradlew build', 'test': 'cd backend && ./gradlew test',
                             'focusedTest': 'cd backend && ./gradlew test --tests {pattern}'},
             'node': {'detect': ['frontend/package.json'], 'build': 'cd frontend && pnpm build',
                      'test': 'cd frontend && pnpm test && pnpm lint',
                      'focusedTest': 'cd frontend && pnpm vitest run {files}'}}
 
-    def kreb_fixture(self):
+    def split_fixture(self):
         self.write('backend/build.gradle.kts')
         self.write('backend/src/test/kotlin/LoginTest.kt', 'class LoginTest')
         self.write('frontend/package.json', '{"scripts":{"test":"vitest run"}}')
         self.write('frontend/src/cart.test.ts', 'test("cart", () => {})')
 
-    def test_kreb_config_is_detected_in_each_marker_directory(self):
-        self.kreb_fixture()
-        self.assertEqual(self.projects(self.KREB), [('java-spring', 'backend'), ('node', 'frontend')])
+    def test_split_config_is_detected_in_each_marker_directory(self):
+        self.split_fixture()
+        self.assertEqual(self.projects(self.SPLIT), [('java-spring', 'backend'), ('node', 'frontend')])
 
-    def test_kreb_plan_runs_stripped_commands_in_each_project_directory(self):
-        self.kreb_fixture()
-        types = json.loads(json.dumps(self.KREB))
+    def test_split_plan_runs_stripped_commands_in_each_project_directory(self):
+        self.split_fixture()
+        types = json.loads(json.dumps(self.SPLIT))
         self.write('.claude/config.json', json.dumps({'projectTypes': types}))
         args = type('Args', (), {'cwd': self.root, 'config': None, 'base': 'HEAD', 'run_id': 'run-1',
                                  'changed_file': None, 'tests_file': None, 'ownership_file': None,

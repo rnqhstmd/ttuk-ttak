@@ -123,7 +123,7 @@ C-5는 `LEDGER_REQUIREMENTS`의 ID만 `plan.md` 요구사항 열에 기록한다
 **완료 정책 개정.** 예를 들어 10만원이 한도였던 완료 FR을 20만원으로 바꾸면 20만원 허용과 초과 거절을 새 AC로 제안한다. 재사용할 팀 정책의 적용 범위·이유를 [장기 정책과 용어](../references/intake.md#장기-정책과-용어)에 따라 정본에 남긴다. 승인된 작업 결정의 공유 경로와 절을 사용한다. 로컬 전용 결정이면 공유를 허용한 `context/` 정책 절을 근거로 사용한다.
 
 ```text
-python <설치된 context>/scripts/plan.py --project-root <ROOT> --domain <도메인> --revision-of FR-1 --text "<새 정책>" --ac "<경계와 기대값>" --decision ".dev/<작업>/decisions.md#<결정-id>"
+python <설치된 context>/scripts/plan.py --project-root <ROOT> --domain <도메인> --revision-of FR-1 --text "<새 정책>" --ac "<경계와 기대값>" --decision "dev/<작업>/decisions.md#<결정-id>"
 ```
 
 이 명령은 새 `⬜` 원장 행과 그 ID에 배정된 새 `대기` W를 제안한다. 같은 입력의 다른 신규 FR 번호는 `--reserve-id FR-N`으로 각각 예약한다. 기존 P-7에서 이 묶음까지 승인되면 같은 명령에 `--apply`를 붙이고, 후속 작업·테스트에는 반환된 새 ID와 AC를 인계한다. 어느 파일 하나만 반영됐으면 같은 결정으로 다시 실행한다. 다른 결정이나 새 번호를 임의로 만들지 않는다. 원래 동작 자체의 결함 수정은 이전 AC가 그대로인지 먼저 대조한다.

@@ -48,7 +48,7 @@ def save(output, body):
         stream.write(body)
     path = target.as_posix()
     return {"output_path": path,
-            "context_command": '/context <도메인명> --from ' + json.dumps(path, ensure_ascii=False)}
+            "context_command": '/ttuk-ttak:context <도메인명> --from ' + json.dumps(path, ensure_ascii=False)}
 
 
 def main():

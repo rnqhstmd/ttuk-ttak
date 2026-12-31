@@ -23,7 +23,7 @@ Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/refere
 
 1. **관련 테스트**: 이번에 바꾼 코드와 관련된 테스트만 실행한다.
    - 명령은 `.claude/config.json`의 `projectTypes`(`focusedTest`, `test`, `buildOnly`)를 먼저 쓴다. 없으면 프로젝트 `CLAUDE.md`와 빌드 파일에서 찾는다.
-   - 그렇게 찾은 명령은 검증 대상이 도중에 바뀌지 않도록 검증 시작(`start`) 전에 config `projectTypes`에 없는 키만 저장하고 한 줄 알린다. `python <플러그인 루트>/scripts/codex-project-config.py --cwd <프로젝트 루트> --missing-only --updates -`에 updates JSON을 표준 입력으로 준다(설정 파일이 없으면 이 키만 담아 만든다). 같은 감지 파일을 쓰는 타입이 하나 있으면 그 키에 넣고, 여럿이면 저장하지 않는다. 형식은 [프로젝트 타입 등록](../setup/references/project-type-registration.md)을 따른다. 저장한 명령이 오류로 끝나 테스트를 하나도 실행하지 못했으면(명령·스크립트 없음, 0건) 저장한 키와 값을 알리고 고치라고 안내한다.
+   - 그렇게 찾은 명령은 검증 대상이 도중에 바뀌지 않도록 검증 시작(`start`) 전에 config `projectTypes`에 없는 키만 저장하고 한 줄 알린다. `python <플러그인 루트>/scripts/codex-project-config.py --cwd <프로젝트 루트> --missing-only --updates -`에 updates JSON을 표준 입력으로 준다(설정 파일이 없으면 이 키만 담아 만든다). 같은 감지 파일을 쓰는 타입이 하나 있으면 그 키에 넣고, 여럿이면 저장하지 않는다. 형식은 [프로젝트 타입 형식](references/project-types.md)을 따른다. 저장한 명령이 오류로 끝나 테스트를 하나도 실행하지 못했으면(명령·스크립트 없음, 0건) 저장한 키와 값을 알리고 고치라고 안내한다.
    - 직접 수정한 파일뿐 아니라 호출자·연동 모듈·회귀 가능성이 있는 인접 범위를 본다. 프론트와 백엔드를 모두 바꿨으면 둘 다 확인한다. 승인된 인수 조건마다 어떤 테스트나 실제 관찰로 확인했는지 남긴다.
    - 저장이나 API 경계가 바뀌면 기존의 빠른 통합 테스트로 실제 저장 후 조회나 요청·응답을 확인한다. mock에서만 확인한 경계는 실제 동작 미확인으로 기록한다.
    - 전체 테스트는 사용자가 요청했거나, 공통 설정·의존성이 바뀌어 범위를 좁힐 수 없을 때만 실행한다. 실행 전에 이유를 한 줄로 알린다.
@@ -64,7 +64,7 @@ Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/refere
 
 ## 기록
 
-훅이 읽는 원본 프로젝트 기록에 결과를 남긴다. Git은 `.dev/{브랜치명의 /를 -로 바꾼 값}/state.md`, SVN은 `.dev/.active`가 가리키는 폴더(없으면 `.dev/trunk/`)를 쓴다. 같은 작업의 `pipeline: tdd` 기록이 진행 중이거나 완료 상태일 때만 결과를 적고 전체 상태는 바꾸지 않는다.
+훅이 읽는 원본 프로젝트 기록에 결과를 남긴다. Git은 `dev/{브랜치명의 /를 -로 바꾼 값}/state.md`, SVN은 `dev/.active`가 가리키는 폴더(없으면 `dev/trunk/`)를 쓴다. 옛 폴더 `.dev/`에서 시작한 작업은 그 자리의 기록에 적는다. 같은 작업의 `pipeline: tdd` 기록이 진행 중이거나 완료 상태일 때만 결과를 적고 전체 상태는 바꾸지 않는다.
 
 - 통과는 `verify-status: passed`로 적는다. Git은 `finish`가 반환한 `fingerprint`, `tree`, `target`을 각각 `verify-fingerprint`, `verify-tree`, `verify-target`에 적는다. SVN은 확인한 `svn-sha256:…`를 `verify-fingerprint`에 적고 수동 커밋 안내 직전에 다시 대조한다.
 - 통과하지 못하면 `verify-status: pending`으로 두고 이전 지문·트리·대상을 지운다.

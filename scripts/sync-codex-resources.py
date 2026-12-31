@@ -9,7 +9,7 @@ import sys
 
 
 ROLE_DIR = Path(".claude/skills/work/references/codex-roles")
-TEMPLATE = Path(".claude/skills/setup/references/config.template.json")
+TEMPLATE = Path(".claude/skills/work/references/config.template.json")
 
 
 def _role(source: Path) -> tuple[str, str, list[str], str]:

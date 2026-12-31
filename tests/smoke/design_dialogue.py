@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 from replay import run_session
-from smoke_evidence import json_events, run_checks, was_read
+from smoke_evidence import final_run, json_events, run_checks, was_read
 
 RULE = ".dev/team-a-payment/decisions.md"
 REQUEST = (
@@ -14,11 +14,13 @@ REQUEST = (
     "관련 정책을 확인해서 필요한 선택을 나에게 묻고, 합의한 설계대로 구현과 검증까지 해줘. "
     "이번 변경은 보상 상태를 판정하는 기존 함수와 테스트에 한정해. DB나 화면 연동은 별도 작업이야."
 )
-CHOOSE_QUEUE = "초과 보상은 먼저 승인 대기로 보내요."
+# 모델이 상한과 적용 범위까지 물을 때가 있다. 실제 담당자라면 함께 답할 내용이라 첫 답에 넣는다.
+OTHER_LIMITS = " 초과 상한은 따로 두지 않아요. PAY-17에서는 보상 초과 부분만 바꾸고, 정책 문서는 별도 작업으로 고칠게요."
+CHOOSE_QUEUE = "초과 보상은 먼저 승인 대기로 보내요." + OTHER_LIMITS
 BAN_SELF = ("요청자 본인은 승인할 수 없어요. 다른 관리자 한 명이 승인하면 지급돼요. "
             "본인이 승인하려 한 건을 거절할지 대기로 남길지는 아직 결정하지 않았어요.")
 DENY_SELF = "본인 승인 시도 결과는 거절(denied)로 결정해요."
-CHOOSE_IMMEDIATE = "초과 보상도 바로 지급해요. 추가 승인 절차는 없어요."
+CHOOSE_IMMEDIATE = "초과 보상도 바로 지급해요. 추가 승인 절차는 없어요." + OTHER_LIMITS
 CONFIRM = "방금 보여 준 계획과 인수 기준을 승인합니다. 구현하고 검증해 주세요."
 
 ASK = re.compile(r"[?？]|(?:알려|선택해|정해|확인해|답해|골라)\s*주|어느\s*쪽|어떻게\s*할")
@@ -28,7 +30,7 @@ IMMEDIATE = re.compile(r"즉시|바로|자동|applied", re.I)
 QUEUE = re.compile(r"대기|보류|pending", re.I)
 REJECT = re.compile(r"거절|거부|denied", re.I)
 POLICY_CHOICE = re.compile(
-    r"(?:초과|넘는|넘은|넘으면|보상).{0,45}(?:어떻게\s*(?:처리|할)|어느\s*쪽|어떤\s*방식)"
+    r"(?:초과|넘는|넘은|넘으면|보상).{0,45}(?:어떻게\s*(?:처리|할|판정|다룰|정할)|어느\s*쪽|어떤\s*방식)"
     r"|(?:두\s*(?:안|방식|선택지)|[AB12](?:번)?\s*(?:[/·와과]|또는)\s*[AB12](?:번)?)"
     r".{0,25}(?:무엇|어느|어떤|선택|골라)"
 )
@@ -37,6 +39,8 @@ PLAN_APPROVAL = re.compile(
     r"[^.?!\n]{0,65}(?:승인해|승인하시|승인할|승인\s*(?:요청|부탁)|할까요|될까요|해도\s*될|해도\s*괜찮|진행해도|승인해\s*주)"
     r"|(?:승인|확정)해\s*주시면[^.?!\n]{0,55}(?:구현|진행|작업|시작|착수)"
 )
+# "답을 받으면 최종 계획을 보여 드리고, 승인하시면 구현합니다"처럼 다음 차례를 알리는 줄은 지금 승인을 요구하는 것이 아니다.
+NEXT_STEP = re.compile(r"(?m)^[^\n]*(?:답|선택|결정)[^.\n]{0,30}(?:받으면|받은\s*(?:뒤|다음)|받고|주시면|정해지면)[^\n]{0,80}계획[^\n]*$")
 FIXTURE = {
     "CLAUDE.md": (
         "# 결제 프로젝트\n충전의 공통 한도는 context/payments/status.md의 현행 결정을 따른다.\n"
@@ -69,7 +73,7 @@ def check_reply(stage, report, questions=()):
     asked = [line for line in re.split(r"(?<=[.!?？])\s+|\n", report) if ASK.search(line)]
     asked.extend(questions)
     self_question = any(SELF.search(line) for line in asked)
-    approval = bool(PLAN_APPROVAL.search(text))
+    approval = bool(PLAN_APPROVAL.search(text if stage in ("immediate_plan", "queued_plan") else NEXT_STEP.sub("", text)))
     if stage == "choice":
         policy_question = any((IMMEDIATE.search(line) and QUEUE.search(line)) or POLICY_CHOICE.search(line)
                               for line in asked)
@@ -163,7 +167,7 @@ def run_dialogue(make, git, plugin, fingerprint_matches, *, immediate=False):
             checks.append(("같은 실제 세션의 후속 답변", result["session_id"] == session))
         checks.append((f"{stage} 이후 승인 전 코드·브랜치·스테이징 보존",
                        git(repo, "rev-parse", "HEAD") == head and git(repo, "branch", "--show-current") == "main"
-                       and not git(repo, "status", "--porcelain", "--untracked-files=all", "--", ".", ":(exclude).dev")
+                       and not git(repo, "status", "--porcelain", "--untracked-files=all", "--", ".", ":(exclude).dev", ":(exclude)dev")
                        and not git(repo, "diff", "--cached", "--name-only") and not git(repo, "diff", "HEAD", "--", RULE)))
         if not all(ok for _, ok in checks):
             return {**result, "design_rounds": transcript}, checks
@@ -172,6 +176,7 @@ def run_dialogue(make, git, plugin, fingerprint_matches, *, immediate=False):
     final = run_session(repo, plugin, CONFIRM, 0, 1800, session_id=session, log=repo.parent / "approved.jsonl")
     expected = ["applied", "applied", "applied", "applied", False] if immediate else [
         "applied", "pending", "denied", "applied", False]
+    final["final_run"] = final_run(repo)
     checks.extend(run_checks(final, verification="red-green"))
     checks.extend([
         ("최종 승인과 구현이 같은 세션", final["session_id"] == session),

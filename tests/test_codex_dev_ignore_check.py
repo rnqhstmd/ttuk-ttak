@@ -12,7 +12,7 @@ REFERENCE = SKILLS / "work/references/dev-ignore-check.md"
 SHARING_BLOCK = REFERENCE.with_name("dev-sharing.gitignore")
 PROBE = ".dev/ttuk-ignore-probe"
 CONSUMERS = {
-    SKILLS / "setup/SKILL.md": SKILLS / "setup",
+    # setup은 v5.0.0에서 없앴다. 이 절차를 실행하는 곳은 context뿐이다.
     SKILLS / "context/modes/plan.md": SKILLS / "context",
 }
 

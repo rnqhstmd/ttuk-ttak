@@ -62,16 +62,11 @@ jobs:
         run: python -m unittest discover -s tests -p "test_lens*.py" -v
       - name: 영향 범위 테스트 선택
         run: python -m unittest discover -s tests -p "test_test_plan.py" -v
-      - name: setup 설정 계약
-        run: python -m unittest discover -s tests -p "test_setup_contract.py" -v
-      # 아래 시각화 검사는 Windows에서도 돈다. npx.CMD 해석, 경로 구분자, LOCALAPPDATA 임시 폴더처럼
-      # Windows에서만 갈리는 경로가 있다(로컬 Windows 실측: 21개 파일 약 90초). 기능 그래프·뷰어 검사는 위
-      # setup-node(22, 내장 WebSocket)의 node를 쓰고, 뷰어의 브라우저 검사는 러너에 설치된 Chrome을 쓴다(없으면 건너뜀).
-      - name: 아키텍처 맵 스캔·분할·렌더·변경 표시
-        run: python -m unittest discover -s tests -p "test_arch_*.py" -v
-      - name: 시각화 IR·백엔드·폴백·문서 계약
-        run: python -m unittest discover -s tests -p "test_visualize_*.py" -v
-      - name: 기능 그래프 뷰어(Node)
-        run: python -m unittest discover -s tests -p "test_feature_graph.py" -v
-      - name: 커밋 제외 대상의 시각화 산출물
+      - name: 설정 계약(쓰는 시점 저장)·work 연결 범위
+        run: python -m unittest discover -s tests -p "test_config_contract.py" -v
+      - name: 작업 기록 폴더 위치·공유 규칙·접기
+        run: python -m unittest discover -s tests -p "test_records*.py" -v
+      - name: 공개 문서와 매니페스트
+        run: python -m unittest discover -s tests -p "test_public_docs.py" -v
+      - name: 커밋 제외 대상(옛 시각화 산출물)
         run: python -m unittest discover -s tests -p "test_commit_visualize_outputs.py" -v

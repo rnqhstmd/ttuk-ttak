@@ -31,7 +31,7 @@ class ResourceTests(unittest.TestCase):
             self.assertEqual(json.loads(files[base / "index.json"]), {
                 "reviewer": {"tier": "high", "file": "reviewer.md", "tools": ["Read", "Grep"]}
             })
-            self.assertEqual(files[root / ".claude/skills/setup/references/config.template.json"], config)
+            self.assertEqual(files[root / ".claude/skills/work/references/config.template.json"], config)
 
     def test_sonnet_and_crlf_normalize_to_utf8_lf(self):
         with tempfile.TemporaryDirectory() as directory:

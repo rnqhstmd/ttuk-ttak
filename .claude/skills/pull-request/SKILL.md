@@ -13,6 +13,7 @@ allowed-tools:
   - Bash(git status:*)
   - Bash(git rev-parse:*)
   - Bash(git merge-base:*)
+  - Bash(git ls-files:*)
   - Bash(gh:*)
   # GH_HOST=<host> gh <cmd> 형태(GitHub Enterprise 호스트 지정)
   - Bash(GH_HOST=github.com gh:*)
@@ -33,7 +34,7 @@ allowed-tools:
 
 현재 브랜치의 커밋으로 PR을 만들고 주소를 알린다. 리뷰어가 코드를 열기 전에 왜, 무엇을 바꿨는지 알 수 있게 쓴다. 한국어로 응답한다.
 
-Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/references/codex-runtime.md)을 읽는다. SVN 프로젝트(`.claude/config.json`의 `vcs`가 `svn`)면 PR이 없으므로 지원하지 않는다고 알린다.
+Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/references/codex-runtime.md)을 읽는다. SVN 프로젝트(config `vcs`가 `svn`이거나 git 저장소가 아닌 SVN 작업 사본)면 PR이 없으므로 지원하지 않는다고 알린다.
 
 ## 만들면 안 되는 경우
 
@@ -87,7 +88,7 @@ Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/refere
 ```
 
 - Checklist는 변경에 맞게 고친다. 테스트가 없는 변경이면 테스트 항목을 빼고, DB 변경이나 설정 변경이 있으면 그 항목을 넣는다.
-- tdd 작업이면 state.md의 메모에서 확인한 것, 확인하지 못한 것, 기존 실패 테스트를 가져와 Checklist 위에 `## Audit Summary`로 적는다. 확인하지 못한 것을 빼지 않는다.
+- tdd 작업이면 `handoff.md`와 state.md의 메모에서 확인한 것, 확인하지 못한 것, 기존 실패 테스트를 가져와 Checklist 위에 `## Audit Summary`로 적는다. 확인하지 못한 것을 빼지 않는다.
 - 업무 규칙이 바뀌면 Summary와 Audit Summary에 변경된 규칙·적용 범위, decisions/context의 근거 위치, 인수 확인 결과와 미확인 항목을 적는다. 규칙 변경이 없으면 이 항목을 생략한다.
 - `Co-Authored-By` 같은 꼬리표는 붙이지 않는다.
 
@@ -100,4 +101,4 @@ Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/refere
 
 ## 알림
 
-새 PR을 만들었고 config `notifications.googleChat`의 `enabled`가 `true`이며 `webhookUrl`이 있으면 `[프로젝트 폴더 이름] 새로운 PR을 확인해주세요: <주소>`를 보낸다(JSON 본문을 임시 파일에 쓰고 `curl --max-time 10 -s -o /dev/null -X POST "<webhookUrl>" -H "Content-Type: application/json; charset=utf-8" --data-binary "@<파일>"`). 실패해도 경고만 한다. 설정이 없으면 아무 말도 하지 않는다.
+새 PR을 만들었고 config `notifications.googleChat`의 `enabled`가 `true`이며 `webhookUrl`이 있으면 `[프로젝트 폴더 이름] 새로운 PR을 확인해주세요: <주소>`를 보낸다(JSON 본문을 임시 파일에 쓰고 `curl --max-time 10 -s -o /dev/null -X POST "<webhookUrl>" -H "Content-Type: application/json; charset=utf-8" --data-binary "@<파일>"`). 실패해도 경고만 한다. 설정이 없으면 아무 말도 하지 않는다. 알림을 연결·변경해 달라는 요청은 [알림 연결](references/google-chat.md)을 따른다.

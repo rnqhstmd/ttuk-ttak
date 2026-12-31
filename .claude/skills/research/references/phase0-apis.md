@@ -1,6 +1,6 @@
 # research Phase 0 공식 API 카탈로그
 
-research SKILL.md Step 2의 2-2a에서 읽는다. 주제와 키워드를 **lowercase + Unicode NFC 정규화** 후 아래 신호 단어를 **substring** 검사한다 (단어 경계 미요구). URL의 `{키워드}` 자리는 **URL-encode**한다 (한국어·공백·특수문자 안전 처리). 응답 실패 정책은 SKILL.md가 정본이다.
+research SKILL.md Step 2의 2-2a에서 읽는다. 주제와 키워드를 **lowercase + Unicode NFC 정규화** 후 아래 신호 단어를 검사한다. 한글 신호 단어는 **substring**으로, 영문 신호 단어는 앞뒤가 영문자·숫자가 아닐 때만 맞는 것으로 본다(`technical`은 `hn`이 아니고 `report`는 `repo`가 아니다). 뒤에 복수형 `s`만 붙은 것(`repos`, `papers`)은 맞는 것으로 본다. URL의 `{키워드}` 자리는 **URL-encode**한다 (한국어·공백·특수문자 안전 처리). 응답 실패 정책은 SKILL.md가 정본이다.
 
 ## 카탈로그
 

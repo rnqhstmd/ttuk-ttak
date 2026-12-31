@@ -10,6 +10,7 @@
       "Bash(ls:*)",
       "Bash(command:*)",
       "Skill(ttuk-ttak:work)",
+      "Skill(ttuk-ttak:tdd)",
       "Skill(ttuk-ttak:commit)",
       "WebSearch"
     ]

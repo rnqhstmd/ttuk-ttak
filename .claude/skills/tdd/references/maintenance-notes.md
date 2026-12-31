@@ -11,7 +11,7 @@
 3. 추가할 때마다 아래 표에 근거를 남긴다. 근거가 없는 지시는 다음 정리 때 지운다.
 4. 각 `SKILL.md`는 LF 기준 8192바이트 이하다(`tests/test_work_slim.py`가 확인한다).
 5. 코드로 막을 수 있는 것은 지시문이 아니라 훅이나 스크립트로 막는다.
-6. 고친 뒤에는 실제 모델 스모크를 다시 돌린다: `python tests/smoke/smoke.py S1 S4 S7 S2 S3 S5`(리뷰 단계를 바꿨으면 `S6`도), `python tests/smoke/smoke_commit.py K1 K2 K3 K5 K4`(각 20~100초, 토큰 사용).
+6. 고친 뒤에는 실제 모델 스모크를 다시 돌린다: `python tests/smoke/smoke.py S1 S4 S7 S2 S3 S5`(리뷰 단계를 바꿨으면 `S6`도), `python tests/smoke/smoke_commit.py K1 K2 K3 K5 K4`(각 20~100초, 토큰 사용). work의 연결을 바꿨으면 `python tests/smoke/smoke.py R1 R2 R3 R4 R5`도 돌린다(context의 작업 계획 마무리 규칙을 바꿨을 때도 R4, 협업 조회나 `team-work.md`를 바꿨을 때도 R5).
 
 ## 추가·복원한 지시와 근거
 
@@ -38,6 +38,22 @@
 | 고영향 변경은 묻기 전에 독립 설계 비판을 거치고, 비판에서 나온 선택까지 한 번에 물어 반영한 최종 계획을 승인받은 뒤 구현(4.0.0 문장 복원·순서 명시). 같은 범위의 후속 요청은 "차이만 확인" 대신 사용자가 요청한 변경을 계획에 넣음 | tdd·planning.md | 4.1.0 정리에서 "비판에서 새로 드러난 선택도 묻고 … 최종 계획을 승인받은 뒤 구현한다"를 중복이라며 뺀 뒤, 스모크 S6(등급별 한도, 공유 계약 변경)이 design-critic 없이 설계 질문부터 하고 멈춤(2026-12-11 두 번: 문장을 뺀 상태 1회, 되살린 뒤에도 "선택이 필요하면 먼저 묻는다"를 따라 1회). 사용자 결정 "비판 후 계획 한 번 승인"(2026-12-09)과 맞춰 비판을 질문 앞에 두었다. "차이만 확인"은 S4 되묻기의 원인으로 본 work 행과 같은 문구 | 2026-12-11 |
 | scope-review-required: 같은 기능의 후속 요청은 묻지 않고 이어가고, 요청이 정한 값·동작·종료점은 사용자 결정으로 계획에 넣음. 다른 기능은 합치지 않고 새 브랜치·워크트리 안내 | work·`scripts/work.py` reason | 4.1.0 후보 스모크 S4 2회가 요구사항 문서 수정 여부·브랜치·종료점을 되물음(4.0.0은 3회 즉시 진행). 질문이 옛 행의 "차이만 확인"·"별개 작업이면 새 브랜치"와 그대로 맞고, 4.0.0에서 반대 신호였던 "`implement`의 예전 진입 확인 필드를 별도 승인 질문으로 쓰지 않는다"가 빠짐. 반대 사례는 스모크 S7 | 2026-12-10 |
 | work로 시작한 작업의 계획·TDD·디버깅·리뷰 대응·마무리는 Ttuk Ttak 흐름으로 하고, 다른 플러그인의 같은 용도 스킬·에이전트는 사용자가 지정할 때만 씀 | work·tdd | 첫 실사용(리뷰 대응에 `superpowers:receiving-code-review`, 지적 수정에 `general-purpose`)과 2026-12-10 사용자 결정(문장만) | 2026-12-10 |
+| 코드 수정과 테스트·타입 검사·빌드 실행은 한 번에 하나. 구현 역할을 동시에 여러 개 띄우지 않음. 읽기 전용 조사·비판·리뷰는 병렬 허용. 4.1.0에 넣었던 "갈래를 나눠 따로 맡기면 빠르다" 문장 삭제 | tdd·`references/execution.md`·frontend-testing.md | 실사용 두 세션(2026-12-16~29, 12-23~28) 기록 분석: 구현 위임 121건이 전부 범용 에이전트였고 3~5개를 동시에 띄움. 한 세션에서 테스트·타입 검사·빌드 명령 430건, 실행 시간 합계 약 27시간(서로 기다린 시간 포함), 하루 최장 실행 47분. `docs/design-decisions.md`의 병렬 RGR 기각과 맞춘 복원. 사용자 결정(구현 병렬은 없애고 읽기 전용만 허용) | 2026-12-29 |
+| 실패 확인 단위를 동작에서 묶음(테스트 명령 한 번으로 확인할 관련 동작)으로. 묶음마다 실패 1회·통과 1회. 실패를 보지 못한 동작은 '실패 미확인'으로 기록·보고. 실행을 줄여 달라는 요청은 묶음을 넓혀 대응하고 진행 방식 변경을 다른 작업의 규칙으로 저장하지 않음 | tdd·`references/execution.md`·implementer·red-writer | 같은 세션: 34건을 동작별로 확인하면 68회 이상. 사용자가 실행이 잦다고 하자 주 진행자가 실패 확인을 통째로 버리고 "구현 먼저, 시험은 마지막에 한 번"을 프로젝트 메모리에 규칙으로 저장함. 버리지 않고 가볍게 갈 정식 경로가 없었음. 사용자 결정 | 2026-12-29 |
+| 묶음이 하나이거나 맞물리면 세션에서 직접, 독립 묶음이 여러 개면 묶음마다 `ttuk-ttak:implementer` 하나씩 순서대로(계획에 한 줄). implementer가 실패 테스트부터 구현·정리까지 맡고 정리 뒤 확인은 한 번. red-writer는 리뷰 반례 재현과 격리 요청에만. 스킬 문서에 역할을 전체 이름으로 적음 | tdd·`references/execution.md`·planning.md·review.md·implementer·red-writer | 두 세션에서 red-writer·implementer 호출 0건. 전체 이름으로 적힌 reviewer·design-critic만 쓰였음. implementer가 테스트를 못 고쳐 묶음 하나에 역할 둘을 차례로 불러야 했고 컴파일 언어는 뼈대 왕복이 더 붙음. 테스트 작성 격리는 위임 경로에서 포기하고 리뷰어가 테스트 품질을 봄. 사용자 결정 | 2026-12-29 |
+| 쓰기 역할의 현장 규칙: 프로젝트 `CLAUDE.md`·`AGENTS.md` 읽기, git 상태 변경 금지, 범위 밖·비밀 파일 금지, 오래 걸리는 테스트는 백그라운드로 실행하고 기다림 | implementer·red-writer | 같은 세션: 주 진행자가 자체 공통 규칙 문서에 이 항목들을 직접 써 넣어 범용 에이전트에 넘김. 역할 정의에는 없었음 | 2026-12-29 |
+| 코드를 읽기만 하는 역할(reviewer·researcher·design-critic)은 전달받은 보고 파일 한 곳에만 씀. reviewer의 기계 판정 블록 삭제, 일반 정리 제안(중복·매직 넘버 등)은 Minor(비차단). design-critic·researcher는 전달된 범위만 보고 길어지면 중간 결과를 먼저 돌려줌 | reviewer·researcher·design-critic·review.md | 스모크 S6에서 보고 전문 대신 한 줄 요약만 저장(2026-12-11), 2026-12-29 점검에서 researcher 셋이 보고 저장을 못 해 주 진행자가 다시 옮김. 판정 블록은 읽는 코드가 없었음. design-critic이 34건 계획에서 293회 호출 뒤 "Prompt is too long"으로 멈춤. 사용자 결정 | 2026-12-29 |
+| work 표를 요청 유형별로 다시 짜고 모든 연결에 요청 원문을 넘김. humanizer·설정 행 추가. 여러 단계 요청은 순서대로 잇고 앞 단계 결과를 넘김("수정까지 요청했으면 첫 행" 삭제). setup 스킬 제거(알림 연결은 pull-request, 설정 확인·변경은 work, 타입 형식은 verify 참조 문서) | work·`references/settings.md`·verify·pull-request | 설치본(4.0.0) 표에 조사·정책·그림 행이 없었고, 2026-12-09 이후 실제 프로젝트에서 research·lens·tech-debt·visualize·humanizer·setup 호출 0건. 실제 work 7건 중 개발 외 연결은 context 1건. setup이 하던 일은 쓰는 스킬이 이미 대신함. 사용자 결정 | 2026-12-29 |
+| 조사 위임 규칙: edge-cases는 직접 조사, 넓으면 `ttuk-ttak:researcher` 최대 3개. tech-debt는 `Explore` 최대 3개, 의존성은 직접. research 수집 에이전트에 읽기 전용·웹 본문 지시 불신. context 재스캔은 기존 원장·문서를 덮어쓰지 않고, work가 불렀으면 결과를 돌려줌 | edge-cases·tech-debt·research·context | 실사용에서 엣지케이스 조사에 범용 에이전트 23개가 뜸(2026-12-24). 2026-12-29 스킬 점검에서 재스캔 보존 규칙 부재, 위임 상한 불일치 확인 | 2026-12-29 |
+| 설계 비판을 거친 변경은 구현 뒤 `ttuk-ttak:reviewer` 리뷰를 건너뛰지 않음. 리뷰 조건을 "설계 비판을 거친 변경과 고영향 변경"으로 쓰고, 계획 표의 검증 방법에 리뷰를 적게 함. `SKILL.md` 여유는 state 예시의 정렬 공백을 줄여 확보(LF 8,183바이트) | tdd·`references/planning.md`·`references/review.md` | 스모크 S6에서 설계 비판은 받고 승인 뒤 리뷰를 건너뜀. main(v4.1.0) 포함 세 번 중 세 번. 고친 뒤 두 번 중 두 번 리뷰어 호출 | 2026-12-29 |
+| 실패 확인 실행의 출력은 실패한 테스트 이름이 남게 거름(끝 몇 줄만 자르지 않음) | tdd `references/execution.md` | 스모크 S5·S6에서 `tail -N`으로 잘라 이름이 빠지고 같은 테스트를 한 번 더 실행. main 포함 세 번 | 2026-12-29 |
+| visualize 스킬 제거. work 표의 그림 행 삭제 | work | 2026-12-09 이후 실제 프로젝트에서 호출 0건, 관련 테스트가 단위 테스트 줄 수의 45%, 스캐너의 PostgreSQL 결함 미해결. 마지막으로 들어 있는 버전은 v4.1.2. 사용자 결정 | 2026-12-29 |
+| 검증을 통과하면 [마무리](closing.md)를 따름: 인계 요약(`handoff.md`), 계획표 행·원장·`context/` 반영, 점검 도우미(`records.py closing`). 빠진 채 커밋하려 하면 커밋 준비가 `closing`으로 알림 | tdd·commit `references/records.md`·`scripts/records.py` | 사용자 결정("tdd 같은 스킬 종료 시 context 반영이나 dev 파일 반영이 잘 되게끔 손봐야"). 실측한 팀 프로젝트에서 작업 폴더 87개 중 인계 문서의 이름과 위치가 제각각이었고 계획표 상태가 자유 서술로 남아 있었음. 지시문만으로 두지 않고 도우미가 빠진 항목을 냄. 2026-12-30 스모크 S1·S4에서 `closing.md`를 열지 않고 바로 보고해 인계 요약이 없었음. 지시를 늘리지 않고, 보고 직전에 부르는 검증 도우미 `close`가 남은 마무리를 돌려주게 함 | 2026-12-29~30 |
+| 작업 기록은 `dev/`에 두고 작업 폴더에서 `state.md`·`decisions.md`·`handoff.md`만 커밋. 끝난 작업은 `done/{작업}.md`로 접고 계획표의 끝난 행은 `plan-archive.md`로 옮김. 접는 일은 커밋 때 알리고 사용자가 정함 | commit·context·tdd·`scripts/records.py` | 사용자 결정(보고·diff·캡처는 커밋에서 뺌, 머지된 작업 폴더는 접고 지움, 폴더 이름 변경). 실측: 추적 파일 2,989개·49MiB 중 역할 보고가 44%, 작업 폴더 87개 중 78개는 브랜치가 이미 없음 | 2026-12-29 |
+| 계획에 적은 파일을 다른 원격 브랜치와 대조하고, 같은 파일을 고치는 브랜치를 계획에 한 줄로 적음. 커밋 때는 도우미가 `overlap`으로 알림 | work `references/team-work.md`·tdd `references/planning.md`·commit `references/records.md`·`scripts/records.py` | 사용자 요청(다른 사람이 다른 AI로 병렬 개발할 때 기록을 읽고 참고하게). 전에는 남의 진행 상황을 계획표 행과 원격 브랜치 유무로만 알 수 있었음. 담당자·갱신 시각은 지시로 적게 하지 않고 git에서 읽음 | 2026-12-30 |
+| 쌓인 기록을 고치는 도구(계획표 정리·접기·옮기기)는 실제 규모의 기록 사본에서 처음부터 끝까지 연습하고, 작업 번호·칸의 글·표 밖 줄이 하나도 사라지지 않았는지 기계로 대조한 뒤 릴리스 | `scripts/records.py`·`scripts/commit-index.py`·context `scripts/plan.py` | 표 하나짜리 시험 계획표로는 모두 통과했으나, 팀 프로젝트 기록의 사본(추적 파일 2,989개, 작업 표 13개)에서 돌리자 여섯 가지가 드러남: 예전 계획표를 옮기는 첫 커밋이 막힘, 정리가 첫 표만 남기고 할 일을 보관 파일로 보냄, 보관 파일이 무시되는 `.dev/`에 남음, 기록이 없는 폴더를 빈 파일로 접음, 최근까지 쓴 브랜치의 작업을 접음, 지운 로그·diff가 커밋에서 빠짐 | 2026-12-30 |
+| 표의 스킬을 부를 때 이름 앞에 `ttuk-ttak:`을 붙임 | work | 스킬 이름에 접두어가 없어 `research`·`verify`·`context`가 다른 플러그인이나 Claude Code 기본 명령과 겹친다. 4.1.x 표는 행마다 전체 이름을 적었는데 5.0.0 표는 짧은 이름만 적으므로 한 문장으로 보탬 | 2026-12-31 |
+| 커밋 메시지의 AI 도구 꼬리표(`Co-Authored-By: … <noreply@…>`, `Claude-Session`, "Generated with …")는 커밋 도우미가 지움. 사람을 적은 줄은 둠 | `scripts/commit-index.py` | 2026-12-30 스모크 K1: 스킬에 "붙이지 않는다"가 있는데도 하네스의 커밋 꼬리표 지시를 따라 붙임. 지시를 늘리지 않고 코드로 막음 | 2026-12-30 |
 
 설계 문답 스모크 D1에서 모델이 본인 승인 시도를 거절할지 대기로 유지할지 물으면서 구현 승인까지 함께 요청했다. 이 경우에는 정책 답을 받은 뒤 달라진 테스트 기대값을 담은 계획을 보여 준다. D2는 즉시 지급을 고르면 그 승인자 질문이 사라지는지 확인한다.
 
@@ -51,15 +67,18 @@
 
 | 관찰 | 어디서 | 날짜 |
 |---|---|---|
-| 리뷰어가 돌려준 보고 전문 대신 판정 한 줄 요약만 `reports/review.md`에 저장함(`references/review.md`는 전문 저장을 요구). 리뷰어는 "의심 1건"을 따로 내는 등 새 형식으로 동작했다 | 스모크 S6 | 2026-12-11 |
+| 문구만 바꾸는 요청에 테스트를 새로 만듦. "문구·스타일처럼" 예시를 뺀 직후 한 번 나왔고, 예시를 되돌린 뒤 통과. 이 예시는 지우지 않는다 | 스모크 S3 | 2026-12-29 |
+| 초과 보상을 즉시 지급하기로 답한 뒤 최종 계획을 보여 주지 않고 "초과 상한을 둘지"를 한 번 더 물음. 타당한 질문이지만 정해 둔 답에 없어 시나리오가 멈춤 | 스모크 D2 | 2026-12-30 |
 
 ## 함께 확인할 곳
 
 | 바꾸는 것 | 함께 볼 곳 |
 |---|---|
+| 기록 폴더의 구조·이름·공유 규칙 | `scripts/records.py`(정본), 훅 `pre-tool-guard.sh`의 bash 경로(`ttuk_dev_owned`·`record_roots`), commit `references/records.md`, tdd `references/closing.md`, `docs/guide.md`의 작업 기록 공유 절, `tests/test_records*.py`. 기록의 `pipeline` 값은 접두어가 없으므로 정확히 `tdd`일 때만 기록으로 본다(두 곳이 같은 규칙) |
+| 작업 계획표의 열·상태 | context `scripts/plan.py`(정본)·`modes/plan.md`, `scripts/team-work.py`, `scripts/records.py`의 `tidy_plan`·`archive_plan_rows` |
 | state.md 필드 | `.claude/hooks/pre-tool-guard.sh`(verify 판별), `scripts/work.py` `route`, commit·pull-request의 verify 확인, verify "기록" 절 |
 | 코드 지문 계산 | verify `references/fingerprint.md`, `scripts/codex-fingerprint.py`, 훅 |
 | 역할 본문 | `agents/*.md` → `python scripts/sync-codex-resources.py` → work `references/codex-roles/` |
-| 리뷰 보고 형식·지적 처리 | `agents/reviewer.md`(반례·재현 시나리오·의심·미정 결정, 기계 판정 블록), tdd `references/review.md`, `agents/red-writer.md`(반례 시나리오 수용), `scripts/lint-consistency.sh`의 리뷰 커버리지·보안 보고 문구 검사 |
+| 리뷰 보고 형식·지적 처리 | `agents/reviewer.md`(반례·재현 시나리오·의심·미정 결정, 보고 파일 쓰기), tdd `references/review.md`, `agents/red-writer.md`(반례 시나리오 수용), `scripts/lint-consistency.sh`의 리뷰 커버리지·보안 보고 문구 검사 |
 | 리뷰 diff | `scripts/review-diff.py`, `agents/reviewer.md` 입력, `tests/test_aux_delivery.py` `ReviewDiffTests`, 커밋 도우미 `scripts/commit-index.py`의 `RUNTIME`(`.dev/*/reports/*-diff*.txt` 제외) |
 | Codex 실행·질문·모델 | work `references/codex-*.md`, `scripts/codex-*` |

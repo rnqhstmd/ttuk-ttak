@@ -97,14 +97,14 @@ for payload in '' 'not json' '{"tool_name":"Bash","tool_input":{}}' '{"tool_name
   if [ "$rc" -eq 0 ]; then
     echo "  ok: capture-decision 비정상 입력 무해 통과 (rc=0)"
   else
-    echo "  FAIL: capture-decision이 rc=$rc로 종료 — 도구 실행을 막는다"; FAIL=1
+    echo "  FAIL: capture-decision이 rc=${rc}로 종료 — 도구 실행을 막는다"; FAIL=1
   fi
 done
 
 # 정상 페이로드 — 기록 경로(render + 파일 쓰기)가 실제로 도는지 본다. 비정상 입력의
 # rc=0만 검사하면 render가 깨져도, 하네스별 도구명을 버려도 전부 통과한다.
 # Windows의 python은 MSYS 경로(/tmp/...)를 해석하지 못하므로 cygpath로 넘긴다.
-# 결정 기록은 Git·SVN 작업 사본의 루트 .dev/<브랜치>에만 남는다 — 기록 폴더를 Git 저장소로 만든다.
+# 결정 기록은 Git·SVN 작업 사본의 루트 dev/<브랜치>에만 남는다 — 기록 폴더를 Git 저장소로 만든다.
 CAPDIR="$TMP/cap"; mkdir -p "$CAPDIR" && git -C "$CAPDIR" init -q && git -C "$CAPDIR" symbolic-ref HEAD refs/heads/feat/cap
 if command -v cygpath >/dev/null 2>&1; then CAPARG=$(cygpath -m "$CAPDIR"); else CAPARG="$CAPDIR"; fi
 for tool in AskUserQuestion request_user_input; do
@@ -125,13 +125,13 @@ if [ -n "$REC" ] && grep -q '직접 입력' "$REC"; then
 else
   echo "  FAIL: Other 자유 입력에 선택 표식 없음"; FAIL=1
 fi
-# 하위 폴더(frontend/src)에서 물어도 저장소 루트의 기록에 모인다 — payload cwd에 .dev를 만들면 기록이 흩어진다.
+# 하위 폴더(frontend/src)에서 물어도 저장소 루트의 기록에 모인다 — payload cwd에 dev를 만들면 기록이 흩어진다.
 SUBDIR="$CAPDIR/frontend/src"; mkdir -p "$SUBDIR"
 if command -v cygpath >/dev/null 2>&1; then SUBARG=$(cygpath -m "$SUBDIR"); else SUBARG="$SUBDIR"; fi
 printf '{"tool_name":"AskUserQuestion","cwd":"%s","tool_input":{"questions":[{"header":"H","question":"Q4","options":[{"label":"A","description":"da"}]}]},"tool_response":{"answers":{"Q4":"A"}}}' \
   "$SUBARG" | bash "$CAP" >/dev/null 2>&1
-if grep -q 'Q4' "$CAPDIR/.dev/feat-cap/decisions.md" 2>/dev/null && [ ! -e "$SUBDIR/.dev" ] && [ ! -e "$CAPDIR/frontend/.dev" ]; then
-  echo "  ok: capture-decision 하위 폴더 cwd → 저장소 루트 .dev/<브랜치>에 기록"
+if grep -q 'Q4' "$CAPDIR/dev/feat-cap/decisions.md" 2>/dev/null && [ ! -e "$SUBDIR/dev" ] && [ ! -e "$CAPDIR/frontend/dev" ]; then
+  echo "  ok: capture-decision 하위 폴더 cwd → 저장소 루트 dev/<브랜치>에 기록"
 else
   echo "  FAIL: 하위 폴더 cwd의 결정이 저장소 루트에 모이지 않음"; FAIL=1
 fi
@@ -142,11 +142,11 @@ cap_question() {
   printf '{"tool_name":"AskUserQuestion","cwd":"%s","tool_input":{"questions":[{"header":"H","question":"%s","options":[{"label":"A","description":"da"}]}]},"tool_response":{"answers":{"%s":"A"}}}' \
     "$arg" "$question" "$question" | env -u CLAUDE_PROJECT_DIR "$@" bash "$CAP" 2>/dev/null
 }
-# 작업 사본이 아닌 폴더(저장소를 담은 상위 폴더 등)도 기록이 빠지지 않는다 — 그 폴더의 .dev/no-branch(4.0.0·work.py 입력 경로 규칙).
+# 작업 사본이 아닌 폴더(저장소를 담은 상위 폴더 등)도 기록이 빠지지 않는다 — 그 폴더의 dev/no-branch(4.0.0·work.py 입력 경로 규칙).
 NOVCS="$TMP/novcs"; mkdir -p "$NOVCS"
 cap_question "$NOVCS" Q5 >/dev/null
-if grep -q 'Q5' "$NOVCS/.dev/no-branch/decisions.md" 2>/dev/null; then
-  echo "  ok: capture-decision 작업 사본이 아닌 폴더 → 그 폴더의 .dev/no-branch에 기록"
+if grep -q 'Q5' "$NOVCS/dev/no-branch/decisions.md" 2>/dev/null; then
+  echo "  ok: capture-decision 작업 사본이 아닌 폴더 → 그 폴더의 dev/no-branch에 기록"
 else
   echo "  FAIL: 작업 사본이 아닌 폴더의 결정이 기록되지 않음"; FAIL=1
 fi
@@ -157,28 +157,28 @@ git -C "$SUPER/mod" init -q && git -C "$SUPER/mod" symbolic-ref HEAD refs/heads/
 git -C "$SUPER/mod" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 git -C "$SUPER" add mod >/dev/null 2>&1
 cap_question "$SUPER/mod" Q6 >/dev/null
-if grep -q 'Q6' "$SUPER/.dev/feat-super/decisions.md" 2>/dev/null && [ ! -e "$SUPER/mod/.dev" ]; then
-  echo "  ok: capture-decision 서브모듈 cwd → 바깥 저장소 .dev/<브랜치>에 기록"
+if grep -q 'Q6' "$SUPER/dev/feat-super/decisions.md" 2>/dev/null && [ ! -e "$SUPER/mod/dev" ]; then
+  echo "  ok: capture-decision 서브모듈 cwd → 바깥 저장소 dev/<브랜치>에 기록"
 else
   echo "  FAIL: 서브모듈 cwd의 결정이 서브모듈 안에 기록되거나 빠짐"; FAIL=1
 fi
 if command -v cygpath >/dev/null 2>&1; then MODARG=$(cygpath -m "$SUPER/mod"); else MODARG="$SUPER/mod"; fi
 cap_question "$SUPER/mod" Q7 CLAUDE_PROJECT_DIR="$MODARG" >/dev/null
-if grep -q 'Q7' "$SUPER/mod/.dev/feat-mod/decisions.md" 2>/dev/null; then
-  echo "  ok: capture-decision 세션 프로젝트가 서브모듈이면 서브모듈 .dev/<브랜치>에 기록"
+if grep -q 'Q7' "$SUPER/mod/dev/feat-mod/decisions.md" 2>/dev/null; then
+  echo "  ok: capture-decision 세션 프로젝트가 서브모듈이면 서브모듈 dev/<브랜치>에 기록"
 else
   echo "  FAIL: 서브모듈을 프로젝트로 연 세션의 결정이 서브모듈에 기록되지 않음"; FAIL=1
 fi
 # 잠금(.question-lock)이 남으면 기록은 못 해도 조용히 빠지지 않는다 — Claude가 읽는 문맥으로 알리고 0으로 끝난다.
-touch "$CAPDIR/.dev/feat-cap/.question-lock"
+touch "$CAPDIR/dev/feat-cap/.question-lock"
 LOCK_OUT=$(cap_question "$CAPDIR" Q8); LOCK_RC=$?
 if [ "$LOCK_RC" -eq 0 ] && printf '%s' "$LOCK_OUT" | grep -q '"additionalContext"' && printf '%s' "$LOCK_OUT" | grep -q 'question-lock' \
-   && printf '%s' "$LOCK_OUT" | grep -q 'Q8' && ! grep -q 'Q8' "$CAPDIR/.dev/feat-cap/decisions.md"; then
+   && printf '%s' "$LOCK_OUT" | grep -q 'Q8' && ! grep -q 'Q8' "$CAPDIR/dev/feat-cap/decisions.md"; then
   echo "  ok: capture-decision 잠금이 남으면 결정과 함께 문맥으로 알림 (rc=0)"
 else
   echo "  FAIL: 잠금이 남은 기록 실패가 조용히 빠짐 (rc=$LOCK_RC)"; FAIL=1
 fi
-rm -f "$CAPDIR/.dev/feat-cap/.question-lock"
+rm -f "$CAPDIR/dev/feat-cap/.question-lock"
 # python3가 실행되지 않거나 3.10 미만이면(Windows Store 별칭 등) python 3.10+로 넘어가야 한다.
 # 이름만 확인하고 실행하면 기록이 조용히 빠진다 — 가짜 python3를 PATH 앞에 둬 재현한다.
 REALPY=""
@@ -332,6 +332,9 @@ printf 'pipeline: tdd\nstatus: in_progress\nverify-status: passed\nverify-finger
 assert_text "불일치 사유에 기록 지문" commit_all "기록 $FP"
 # 현재 지문은 helper 형식(HEAD 12자:트리 12자)이다 — 트리 성분으로 대조한다.
 assert_text "불일치 사유에 현재 지문(트리 성분)" commit_all "${CUR##*:})"
+# 상태 파일이 길어도 사유가 달라지지 않는다. pipefail에서 `| grep -q`는 찾자마자 끝나 앞쪽 printf를 중단시키므로 "못 찾음"이 된다.
+awk 'BEGIN { for (i = 0; i < 20000; i++) print "- 실행 기록" }' >> "$SB/.dev/feat-x/state.md"
+assert_text "긴 상태 파일에서도 통과 기록 불일치로 안내" commit_all "맞지 않습니다"
 printf 'pipeline: tdd\nstatus: in_progress\nverify-status: passed\nverify-fingerprint: "%s"\nverify-fingerprint: "%s"\n' "$CUR" "$FP" > "$SB/.dev/feat-x/state.md"
 assert_text "중복 지문 기록 → 사유에 중복 경고 (helper check는 한 번 기록된 값만 인정)" commit1 "여러 번"
 mpayload bpst bypassPermissions "git commit -m wip"

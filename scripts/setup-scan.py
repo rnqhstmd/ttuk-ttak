@@ -9,6 +9,9 @@ import runpy
 import stat
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import records as work_records  # noqa: E402
+
 
 MARKERS = ("Makefile", "CMakeLists.txt", "project.yml", "Cargo.toml", "pom.xml",
            "pyproject.toml", "setup.py", "requirements.txt", "go.mod", "*.csproj",
@@ -89,12 +92,13 @@ def scan(cwd, config_source="auto"):
     for settings in types.values():
         candidate_patterns.update(settings.get("detect", []))
     records, errors, skipped_links = [], [], []
+    owned = work_records.owned(root)
     for directory, directories, filenames in os.walk(root, followlinks=False,
                                                     onerror=lambda exc: errors.append(str(exc))):
         current = Path(directory)
         kept = []
         for d in sorted(directories):
-            if d.casefold() in EXCLUDED:
+            if d.casefold() in EXCLUDED or (d == work_records.NAME and current == root and owned):
                 continue
             if linked(current / d):
                 skipped_links.append((current / d).relative_to(root).as_posix())

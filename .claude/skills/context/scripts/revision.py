@@ -8,8 +8,12 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
+import records  # noqa: E402
 
 
 @contextmanager
@@ -41,12 +45,13 @@ def local_file(root, relative):
 def decision_source(root, source):
     path, sep, fragment = source.partition("#")
     parts = PurePosixPath(path).parts
-    if (not sep or not fragment or len(parts) < 2 or parts[0] not in (".dev", "context")
+    names = records.names(root)
+    if (not sep or not fragment or len(parts) < 2 or parts[0] not in (*names, "context")
             or ".." in parts or "\\" in path or ":" in path
             or not re.fullmatch(r"[\w.-]+", fragment)):
-        raise ValueError("공유 가능한 .dev 또는 context 결정 원문의 프로젝트 상대경로#절을 지정하세요.")
+        raise ValueError("공유 가능한 작업 기록(dev, 옛 .dev) 또는 context 결정 원문의 프로젝트 상대경로#절을 지정하세요.")
     actual = local_file(root, path)
-    if parts[0] == ".dev":
+    if parts[0] in names:
         if len(parts) != 3 or parts[1] in {"main", "master", "develop", "trunk"} or parts[2] != "decisions.md":
             raise ValueError("공유 가능한 작업의 decisions.md 또는 context 정책 절을 사용하세요.")
         config = root / ".claude/config.json"
@@ -120,7 +125,7 @@ def propose(plan, args):
         raise ValueError("완료된 FR/NFR ID, 승인 문장, 관찰할 AC, 결정 근거가 필요합니다.")
     goal, ac = [s.strip().replace("|", "&#124;") for s in (args.text, args.ac)]
     ledger = local_file(root, Path("context") / args.domain / "status.md")
-    schedule = root / ".dev/plan.md"
+    schedule = records.plan_path(root)
     if schedule.resolve() != schedule:
         raise ValueError("공유 계획표는 프로젝트 안의 일반 파일이어야 합니다.")
     source, anchor = decision_source(root, args.decision)
@@ -135,9 +140,15 @@ def propose(plan, args):
         plan_text = (plan_bytes.decode(encoding(plan_bytes)) if plan_bytes is not None else
                      "# 작업 계획\n\n| " + " | ".join(plan.HEADER) + " |\n|" + "---|" * len(plan.HEADER) + "\n")
         ledger_rows = plan.parse_table(ledger_text, plan.LEDGER_HEADER)
-        work_rows = plan.parse_table(plan_text, plan.HEADER, allow_empty=True)
+        # 계획표의 열은 이름으로 찾는다. 개정은 원장과 잇는 일이므로 도메인·요구사항 열이 있어야 한다.
+        header = plan.plan_table(plan_text)[1]
+        if any(name not in header for name in plan.LEDGER_COLUMNS):
+            raise ValueError("개정에는 도메인·요구사항 열이 있는 작업 계획표가 필요합니다.")
+        work_rows = plan.parse_plan(plan_text, allow_empty=True)
+        archive = schedule.with_name(plan.ARCHIVE_NAME)
+        archived = plan.parse_plan(archive.read_text(encoding="utf-8-sig"), allow_empty=True) if archive.is_file() else []
         ids = {r["ID"]: r for r in ledger_rows}
-        if len(ids) != len(ledger_rows) or plan.check(work_rows):
+        if len(ids) != len(ledger_rows) or plan.check(work_rows, archived):
             raise ValueError("중복되거나 잘못된 원장·작업 ID를 먼저 해결하세요.")
         if ids.get(args.revision_of, {}).get("상태") != "✅":
             raise ValueError("해당 도메인의 완료된 원장 행만 개정할 수 있습니다.")
@@ -160,9 +171,10 @@ def propose(plan, args):
         req = {"ID": new_id, "요구사항": f"{goal} {ledger_link}", "AC": ac, "상태": "⬜", "PR": "-"}
         if previous and any(previous[0][key] != req[key] for key in ("요구사항", "AC")):
             raise ValueError("이 결정에 이미 연결된 기대 동작이 다릅니다. 새 개정 근거를 확인하세요.")
-        next_w = max((int(r["ID"][1:]) for r in work_rows), default=0) + 1
-        work = {"ID": f"W{next_w:02}", "작업": f"{goal} {work_link}", "도메인": args.domain,
-                "요구사항": new_id, "의존": "-", "작업 위치": "-", "상태": "대기"}
+        # 새 작업 번호는 보관 파일까지 통틀어 가장 큰 번호 다음이다. 팀이 더한 열(담당·비고 등)은 비워 둔다.
+        work = {name: "-" for name in header}
+        work.update({"ID": plan.next_id(work_rows, archived), "작업": f"{goal} {work_link}", "도메인": args.domain,
+                     "요구사항": new_id, "의존": "-", "작업 위치": "-", "상태": "대기"})
         if tasks and (tasks[0]["작업"] != work["작업"] or tasks[0]["요구사항"] != new_id):
             raise ValueError("같은 결정에 연결된 후속 W의 범위가 다릅니다.")
         domains = {path.parent.name for path in (root / "context").glob("*/status.md")}
@@ -175,7 +187,7 @@ def propose(plan, args):
                 updated = new_table(ledger_text, plan.LEDGER_HEADER, req)
                 append_if_current(ledger, ledger_bytes, updated.encode(encoding(ledger_bytes)))
             if not tasks:
-                updated = new_table(plan_text, plan.HEADER, work)
+                updated = new_table(plan_text, header, work)
                 append_if_current(schedule, plan_bytes, updated.encode(encoding(plan_bytes)))
         return {"requirement": previous[0] if previous else req, "work": tasks[0] if tasks else work,
                 "existing-requirement": bool(previous), "existing-work": bool(tasks), "applied": args.apply}

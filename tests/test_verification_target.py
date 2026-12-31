@@ -1,8 +1,10 @@
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -101,6 +103,38 @@ class VerificationTargetTest(unittest.TestCase):
         started = self.call('start', '--target', target)
         self.addCleanup(self.call, 'close', '--session', started['session'], check=False)
         return started
+
+    def closed_after(self, status, target='worktree', handoff=None, handoff_age=0):
+        """검증을 시작하고 결과를 기록한 뒤 닫는다. 모델이 보고 직전에 보는 출력이다."""
+        folder = self.repo / 'dev/test'
+        folder.mkdir(parents=True, exist_ok=True)
+        (self.repo / 'dev/README.md').write_text('<!-- ttuk-records -->\n', encoding='utf-8')
+        if handoff:
+            (folder / 'handoff.md').write_text(handoff, encoding='utf-8')
+            old = time.time() - handoff_age
+            os.utime(folder / 'handoff.md', (old, old))
+        session = self.start(target)['session']
+        (folder / 'state.md').write_text(f'pipeline: tdd\nstatus: in_progress\nverify-status: {status}\nbranch: test\n',
+                                         encoding='utf-8')
+        return self.call('close', '--session', session)
+
+    def test_closing_a_passed_verification_names_what_is_left_to_finish(self):
+        result = self.closed_after('passed')
+        self.assertTrue(result['closed'])
+        self.assertEqual([(item['id'], item['state']) for item in result['closing']], [('handoff', 'missing')])
+        self.assertIn('확인하지 못한 것', result['closing'][0]['detail'])
+        guide = Path(result['next'].split(': ', 1)[1])
+        self.assertTrue(guide.is_file(), result['next'])
+
+    def test_closing_says_nothing_more_when_there_is_nothing_to_finish(self):
+        handoff = '## 바꾼 것\n답\n\n## 확인한 것\n테스트\n\n## 확인하지 못한 것\n없음\n'
+        self.assertEqual(self.closed_after('pending'), {'closed': True})
+        # 커밋·PR 단계의 재검증은 커밋 준비가 따로 알린다.
+        self.assertEqual(self.closed_after('passed', target='head'), {'closed': True})
+        # 후속 수정을 다시 검증했는데 인계 요약이 그 전 것이면 고쳐 쓰라고 알린다.
+        stale = self.closed_after('passed', handoff=handoff, handoff_age=600)
+        self.assertEqual([(item['id'], item['state']) for item in stale['closing']], [('handoff', 'stale')])
+        self.assertEqual(self.closed_after('passed', handoff=handoff, handoff_age=-600), {'closed': True})
 
     def test_template_comments_and_branch_ownership(self):
         self.git('switch', '-qc', 'feat/a-b')

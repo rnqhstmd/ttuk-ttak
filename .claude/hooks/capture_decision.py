@@ -1,4 +1,4 @@
-"""AskUserQuestion의 질문·선택지·답변을 .dev/{branch-slug}/decisions.md에 기록한다.
+"""AskUserQuestion의 질문·선택지·답변을 작업 기록 폴더(dev/{branch-slug}, 옛 기록은 .dev/{branch-slug})의 decisions.md에 기록한다.
 
 PostToolUse 훅이 stdin으로 넘기는 페이로드를 읽어 append한다. 판정하지 않으므로
 항상 정상 종료하며, 어떤 실패도 도구 실행을 막지 않는다.
@@ -22,6 +22,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import records  # noqa: E402
 
 # hooks.json·plugin.json의 PostToolUse matcher와 같은 집합이어야 한다. matcher만 넓히고
 # 여기를 좁혀두면 Codex의 request_user_input이 matcher에는 걸리고 기록은 남지 않는다.
@@ -70,11 +73,13 @@ def branch_slug(cwd):
     if (root / ".svn").is_dir():
         try:
             # BOM은 지운다(scripts/work.py·pre-tool-guard.sh와 같은 해석).
-            active = (root / ".dev/.active").read_text(encoding="utf-8-sig").splitlines()[0]
+            pointer = next(root / name / records.ACTIVE for name in records.names(root)
+                           if (root / name / records.ACTIVE).is_file())
+            active = pointer.read_text(encoding="utf-8-sig").splitlines()[0]
             if (re.fullmatch(r"[A-Za-z0-9._-]+", active) and active != "."
                     and ".." not in active and not active.endswith(".")):
                 return active
-        except (OSError, IndexError, UnicodeError):
+        except (OSError, IndexError, UnicodeError, StopIteration):
             pass
         return "trunk"
     return "no-branch"
@@ -226,11 +231,12 @@ def question_helper_owns_capture(cwd, payload, slug=None):
     questions = (payload.get("tool_input") or {}).get("questions") or []
     identifiers = {q.get("id") for q in questions if isinstance(q, dict) and q.get("id")}
     bodies = {q.get("question") for q in questions if isinstance(q, dict) and q.get("question")}
-    dev = Path(cwd) / ".dev"
+    located = records.work_dir(Path(cwd), slug or branch_slug(cwd))
+    dev = located.parent
     try:
         if dev.is_symlink() or not dev.is_dir():
             return False
-        for directory in (dev / (slug or branch_slug(cwd)),):
+        for directory in (located,):
             if directory.is_symlink() or not directory.is_dir():
                 continue
             for name in ("pending-question.json", "answered-question.json"):
@@ -284,7 +290,7 @@ def main():
         spec = importlib.util.spec_from_file_location("ttuk_question_writer", helper_path)
         helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(helper)
-        directory = helper.workspace(str(root), ".dev/" + slug)
+        directory = helper.workspace(str(root), records.work_dir(root, slug).relative_to(root).as_posix())
         with helper.locked(directory, wait_seconds=2):
             if question_helper_owns_capture(str(root), payload, slug):
                 return 0

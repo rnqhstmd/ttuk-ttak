@@ -760,7 +760,7 @@
         <a href="#codex-start" class="btn btn-primary">설치하고 시작하기</a>
         <a href="#workflow" class="btn btn-secondary">동작 방식 보기</a>
       </div>
-      <p class="hero-footnote">총괄 진입점 1개 + 전문 스킬 12개 · 개별 호출도 지원</p>
+      <p class="hero-footnote">총괄 진입점 1개 + 전문 스킬 10개 · 개별 호출도 지원</p>
     </div>
     <div class="orchestrator" aria-label="Ttuk Ttak의 프로젝트 이해, 개발, 품질 확인과 결과 공유를 지원하는 전문 스킬">
       <p class="diagram-caption">Ttuk Ttak이 지원하는 개발 업무</p>
@@ -803,7 +803,6 @@
       <div class="usage-row"><span class="usage-say">"구현이 끝났어. 빠진 엣지케이스를 조사해줘"</span><span class="usage-arrow">→</span><span class="usage-skill">edge-cases</span></div>
       <div class="usage-row"><span class="usage-say">"문장을 자연스럽게 교정해줘"</span><span class="usage-arrow">→</span><span class="usage-skill">humanizer</span></div>
       <div class="usage-row"><span class="usage-say">"기술 부채의 우선순위를 분석해줘"</span><span class="usage-arrow">→</span><span class="usage-skill">tech-debt</span></div>
-      <div class="usage-row"><span class="usage-say">"요구사항과 변경 영향을 시각화해줘"</span><span class="usage-arrow">→</span><span class="usage-skill">visualize</span></div>
     </div>
     </details>
   </div>
@@ -847,7 +846,7 @@
     <div class="section-head">
       <p class="eyebrow">스킬 상세</p>
       <h2 class="display-lg">개발 업무별 전문 스킬</h2>
-      <p>문서·분석, 개발·검증, 결과 정리와 공유를 담당하는 12개 전문 스킬을 제공합니다. <code>work</code>로 필요한 스킬을 연결하거나 개별 스킬을 직접 호출할 수 있습니다.</p>
+      <p>문서·분석, 개발·검증, 결과 정리와 공유를 담당하는 10개 전문 스킬을 제공합니다. <code>work</code>로 필요한 스킬을 연결하거나 개별 스킬을 직접 호출할 수 있습니다.</p>
     </div>
 
     <!-- context -->
@@ -917,7 +916,7 @@
       <div class="card-dark">
         <span class="card-icon">✻</span>
         <div class="card-title">RED · 실패 테스트 먼저</div>
-        <p>바뀐 동작마다 테스트를 먼저 쓰고 의도한 실패를 확인합니다. 맡길 때는 red-writer가 구현 코드를 보지 않고 작성합니다.</p>
+        <p>관련된 동작을 묶어 테스트를 먼저 쓰고, 구현 전에 의도한 실패를 확인합니다. 실패를 보지 못한 동작은 '실패 미확인'으로 보고합니다.</p>
       </div>
       <div class="card-dark">
         <span class="card-icon">✻</span>
@@ -927,7 +926,7 @@
       <div class="card-dark">
         <span class="card-icon">✻</span>
         <div class="card-title">REFACTOR · 코드 정리</div>
-        <p>테스트 통과와 기존 동작을 유지하며 중복과 복잡한 구조를 정리합니다. 구현을 맡길 때는 implementer가 정리까지 합니다.</p>
+        <p>테스트 통과와 기존 동작을 유지하며 중복과 복잡한 구조를 정리합니다. 독립된 묶음을 맡길 때는 implementer가 실패 테스트부터 정리까지 합니다.</p>
       </div>
       <div class="card-dark">
         <span class="card-icon">✻</span>
@@ -946,7 +945,7 @@
     <div class="section-head">
       <p class="eyebrow">분석 · 협업 · 글쓰기</p>
       <h2 class="display-lg">분석과 협업을 지원합니다</h2>
-      <p>정책·기술 조사, 엣지케이스 조사, 환경 설정, 커밋·PR 작성과 문장 교정을 목적에 맞게 요청할 수 있습니다.</p>
+      <p>정책·기술 조사, 엣지케이스 조사, 커밋·PR 작성과 문장 교정을 목적에 맞게 요청할 수 있습니다.</p>
     </div>
 
     <div class="grid grid-3">
@@ -975,11 +974,6 @@
         <span class="card-icon">◆</span>
         <h3>commit / pull-request · 커밋·PR 작성</h3>
         <p><strong>commit</strong>은 변경 검증과 브랜치 조건을 확인하고 한국어 커밋을 작성합니다. <strong>pull-request</strong>는 변경 이력과 검증 결과를 정리해 PR을 생성합니다. 각각 요청한 경우에 실행합니다.</p>
-      </div>
-      <div class="card" style="background:var(--surface-cream-strong)">
-        <span class="card-icon">◆</span>
-        <h3>setup · 설정 점검(선택)</h3>
-        <p>처음에 꼭 실행할 필요는 없습니다. 테스트·빌드 명령은 처음 검증할 때 찾아 저장하는 등 필요한 설정은 쓰는 스킬이 그때 채웁니다. 설정을 한 번에 점검·변경하거나 Google Chat 알림을 연결할 때 사용하며, 기존 사용자 설정은 보존합니다.</p>
       </div>
     </div>
 
@@ -1013,35 +1007,6 @@
         </div>
       </div>
     </div>
-
-    <!-- visualize feature -->
-    <div class="feature" style="margin-top:72px; margin-bottom:0;">
-      <div class="feature-text">
-        <span class="badge badge-coral">요구사항과 구조 시각화</span>
-        <h3 class="display-sm">visualize · 구조·흐름 시각화</h3>
-        <p>요구사항·진행 상태·변경 영향·서비스 구조를 근거와 연결된 한국어 HTML로 시각화합니다. 작업 산출물과 코드 위치를 함께 확인할 때 사용합니다.</p>
-        <ul class="feature-list">
-          <li><strong>trace · progress</strong> — 요구사항 연결과 작업 진행·검증 상태</li>
-          <li><strong>impact · service</strong> — 변경 영향과 화면·API·서비스·데이터의 연결</li>
-          <li><strong>코드 근거</strong> — 구조도에 관련 <code>file:line</code> 위치 표시</li>
-          <li><strong>출력 경로</strong> — 작업별 결과는 <code>.dev/{branch-slug}/visual/</code>, 도메인 구조는 <code>.dev/architecture/</code></li>
-          <li><strong>분석 범위</strong> — 작업 산출물과 코드의 정적 근거를 사용하며 운영 인프라 탐색은 제외</li>
-        </ul>
-        <p><a href="https://github.com/rnqhstmd/ttuk-ttak/blob/main/docs/visualize-guide.md">시각화 사용 가이드</a>에서 뷰별 출력과 검증 기준을 확인하세요.</p>
-      </div>
-      <div class="feature-art">
-        <div class="code-window" role="img" aria-label="visualize 한국어 출력 흐름 예시">
-          <div class="code-chrome"><span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span><span class="code-title">visualize impact</span></div>
-          <div class="code-body">
-<span class="ln"><span class="c-cmd">&gt;</span> 변경 영향도를 시각화해줘</span>
-<span class="ln">  <span class="c-str">→ impact.json</span> <span class="c-dim">구조와 근거</span></span>
-<span class="ln">  <span class="c-str">→ impact.html</span> <span class="c-dim">한국어 시각화</span></span>
-<span class="ln">  <span class="c-str">→ impact.receipt.json</span></span>
-<span class="ln">    <span class="c-dim">출력 검증 결과</span></span>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -1057,8 +1022,8 @@
     <div class="agent-group">
       <div class="agent-group-head"><h3 class="display-sm">TDD 개발</h3><span class="count">3</span></div>
       <div class="agent-grid">
-        <div class="agent"><div class="agent-name">red-writer <span class="tag tag-opus">Opus</span></div><div class="agent-role">승인된 동작의 실패 테스트만 작성 · 구현 코드는 보지 않음</div></div>
-        <div class="agent"><div class="agent-name">implementer <span class="tag tag-opus">Opus</span></div><div class="agent-role">실패 테스트를 통과시키는 최소 구현과 정리</div></div>
+        <div class="agent"><div class="agent-name">implementer <span class="tag tag-opus">Opus</span></div><div class="agent-role">맡은 묶음의 실패 테스트·최소 구현·정리 · 한 번에 하나</div></div>
+        <div class="agent"><div class="agent-name">red-writer <span class="tag tag-opus">Opus</span></div><div class="agent-role">리뷰 반례 재현 등 격리가 필요할 때 실패 테스트만 작성 · 구현 코드는 보지 않음</div></div>
         <div class="agent"><div class="agent-name">reviewer <span class="tag tag-opus">Opus</span></div><div class="agent-role">영향이 큰 구현에서 인수 기준 충족을 먼저 판정한 뒤 코드 품질 검토</div></div>
       </div>
     </div>
@@ -1141,7 +1106,7 @@ codex.cmd plugin add ttuk-ttak@ttuk-ttak</code></pre></div>
         <p>작업할 프로젝트 폴더에서 새 세션을 엽니다. <code>/skills</code>에서 Ttuk Ttak 스킬을, <code>/hooks</code>에서 훅 정의와 신뢰 상태를 확인하세요.</p>
         <div class="code-window"><pre class="code-body"><code>cd C:\path\to\your-project
 codex.cmd</code></pre></div>
-        <p>설정 단계 없이 바로 요청하면 됩니다. 테스트·빌드 명령은 처음 검증할 때 찾아 저장합니다. 설정을 한 번에 점검하려면 setup을 요청합니다.</p>
+        <p>설정 단계 없이 바로 요청하면 됩니다. 테스트·빌드 명령은 처음 검증할 때 찾아 저장합니다. 설정을 보거나 바꾸려면 work에 그렇게 요청합니다.</p>
       </div>
     </div>
     <div class="card" style="margin-top:20px">
@@ -1175,7 +1140,7 @@ ttuk-ttak:work로 중단한 개발을 이어서 PR까지 만들어줘.</code></p
 
       <div class="rk">스킬 인식·로드</div>
       <div>지원</div>
-      <div class="hl">13개 스킬 배포 · 새 세션에서 로드 상태 확인</div>
+      <div class="hl">11개 스킬 배포 · 새 세션에서 로드 상태 확인</div>
 
       <div class="rk">설정 준비</div>
       <div>지원</div>
@@ -1223,7 +1188,7 @@ ttuk-ttak:work로 중단한 개발을 이어서 PR까지 만들어줘.</code></p
       </details>
       <details>
         <summary>도중에 멈추면 처음부터 다시 해야 하나요?<span class="chev"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></summary>
-        <div class="faq-body"><code>work</code>에 이어서 진행할 작업을 요청하면 저장된 목표·완료점·현재 단계를 확인해 재개합니다. 기존 실행의 계획과 결정은 이어서 사용합니다. 진행 중인 작업에 “이어서 PR까지”처럼 다른 완료점을 요청하면 완료점 변경으로 기록한 뒤 이어갑니다. 제거된 dev·Ralph 실행이 남은 브랜치는 이어가지 않고, 베이스 브랜치나 새 워크트리에서 새 작업으로 시작하도록 안내합니다.</div>
+        <div class="faq-body"><code>work</code>에 이어서 진행할 작업을 요청하면 저장된 목표·완료점·현재 단계를 확인해 재개합니다. 기존 실행의 계획과 결정은 이어서 사용합니다. 진행 중인 작업에 “이어서 PR까지”처럼 다른 완료점을 요청하면 완료점 변경으로 기록한 뒤 이어갑니다. 없앤 옛 개발 스킬이나 Ralph 실행이 남은 브랜치는 이어가지 않고, 베이스 브랜치나 새 워크트리에서 새 작업으로 시작하도록 안내합니다.</div>
       </details>
       <details>
         <summary>검증할 때마다 전체 테스트를 실행하나요?<span class="chev"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></summary>
@@ -1245,6 +1210,7 @@ ttuk-ttak:work로 중단한 개발을 이어서 PR까지 만들어줘.</code></p
         <summary>설치·업데이트 정보는 어디서 확인하나요?<span class="chev"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></summary>
         <div class="faq-body">
           환경별 설치와 업데이트 절차는 <a href="https://github.com/rnqhstmd/ttuk-ttak#readme">저장소 README</a>와 <a href="codex/">Codex 사용 가이드</a>를 참고하세요. 배포 변경사항은 <a href="https://github.com/rnqhstmd/ttuk-ttak/releases/latest">릴리스 노트</a>에서 확인할 수 있습니다. 업데이트 후에는 새 세션에서 스킬 목록과 훅 상태를 확인하세요.
+          <p><strong>v5.0.0 변경</strong> · 새 작업 기록을 <code>.dev/</code>가 아니라 <code>dev/</code>에 남기고, 끝난 작업은 한 파일로 접습니다. “지금 누가 뭐 하고 있어?”라고 물으면 진행 중인 브랜치와 겹치는 파일을 보여 줍니다. 구현은 한 번에 하나씩 하고, 설정 스킬과 시각화 스킬을 없앴습니다. 4.x를 쓰던 팀은 <a href="https://github.com/rnqhstmd/ttuk-ttak/blob/main/docs/onboarding-guide.md#4x에서-500으로">함께 올려 주세요</a>.</p>
           <p><strong>v4.1.0 변경</strong> · 단계별 단독 스킬 <code>red</code>·<code>green</code>·<code>refactor</code>와 쓰지 않던 역할 8개를 없앴습니다. 실패 테스트부터 정리까지는 <code>tdd</code>가 한 흐름으로 진행하고, 남은 역할 9개는 모두 Opus로 동작합니다.</p>
           <p><strong>v4.0.0 변경</strong> · 개발 스킬이 진행 순서 대신 목표·제약·완료 기준으로 동작합니다. 전체/핵심 모드, 모델 프로파일 선택, 개발 진입 질문, 종료점 질문을 없앴고 기본은 검증·보고까지입니다. 작고 분명한 수정이 아니면 코드를 바꾸기 전에 계획을 한 번 승인받습니다. <code>cross-review</code>는 v3.3.0에서 <a href="#edge-cases"><code>edge-cases</code></a>로 바뀌었습니다.</p>
         </div>

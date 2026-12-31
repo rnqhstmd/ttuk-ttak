@@ -2,7 +2,7 @@
 
 이 helper는 정규화된 입력을 검증한다. 앱 팝업, 질문 도구의 용도 제한,
 실제 사용자 이벤트 여부는 증명하지 않으므로 호출자가 현재 스키마와 응답을 확인한다.
-모든 명령은 --cwd PROJECT --dev-dir .dev/SLUG를 받고 register/answer는
+모든 명령은 --cwd PROJECT --dev-dir dev/SLUG(옛 기록은 .dev/SLUG)를 받고 register/answer는
 --input UTF8_JSON_FILE, discard는 --reason "실제 사용자 결정 근거"를 받는다.
 status의 exit 2는 미응답 또는 상태 오류, discard의 exit 2는 폐기할 질문 없음·잠금·입력 오류다.
 """
@@ -22,6 +22,9 @@ import sys
 import tempfile
 import time
 import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import records  # noqa: E402
 
 
 PENDING = "pending-question.json"
@@ -60,12 +63,14 @@ def workspace(cwd, dev_dir):
         raise ValueError("cwd가 디렉터리가 아닙니다.")
     relative = Path(dev_dir)
     segment = relative.parts[1] if len(relative.parts) == 2 else ""
+    # 프로젝트가 다른 용도로 쓰는 dev/ 폴더에는 기록하지 않는다.
+    allowed = {*records.names(root), records.home(root)}
     if (relative.is_absolute() or len(relative.parts) != 2
-            or relative.parts[0] != ".dev" or not segment
+            or relative.parts[0] not in allowed or not segment
             or segment in (".", "..") or segment.endswith((".", " "))
             or any(ord(char) < 32 or ord(char) == 127 or char in '<>:"/\\|?*' for char in segment)
             or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?", segment, re.IGNORECASE)):
-        raise ValueError("dev-dir는 .dev/<안전한 작업 slug> 형식이어야 합니다.")
+        raise ValueError("dev-dir는 dev/<안전한 작업 slug>(옛 기록은 .dev/<작업 slug>) 형식이어야 합니다.")
     target = (root / relative).resolve()
     if not target.is_relative_to(root):
         raise ValueError("dev-dir가 프로젝트 외부를 가리킵니다.")
@@ -80,6 +85,8 @@ def workspace(cwd, dev_dir):
 @contextmanager
 def locked(directory, wait_seconds=0):
     """동시 호출은 보류한다. 비정상 종료 후 lock은 확인 후 수동 복구한다."""
+    if directory.parent.name == records.NAME:
+        records.ensure_home(directory.parent.parent)
     directory.mkdir(parents=True, exist_ok=True)
     lock = directory / ".question-lock"
     deadline = time.monotonic() + wait_seconds
@@ -293,8 +300,9 @@ def handoff(root, source, value):
     if (actual.returncode or project.returncode or actual.stdout.strip() != "refs/heads/" + branch
             or Path(project.stdout.strip()).resolve() != root):
         raise ValueError("프로젝트 루트와 현재 Git 작업 브랜치를 확인하세요.")
-    destination = workspace(root, ".dev/" + branch.replace("/", "-"))
-    if destination != root / ".dev" / branch.replace("/", "-") or source != root / ".dev" / source.name:
+    expected = records.work_dir(root, branch.replace("/", "-"))
+    destination = workspace(root, expected.relative_to(root).as_posix())
+    if destination != expected or source.parent.name not in records.names(root) or source != root / source.parent.name / source.name:
         raise ValueError("결정 인계 작업 디렉터리가 링크를 가리킵니다.")
     if (source / PENDING).exists() and pending_input(read_json(source / PENDING)).get("run_id") == run_id:
         raise ValueError("이 실행에 아직 미응답 질문이 있습니다.")

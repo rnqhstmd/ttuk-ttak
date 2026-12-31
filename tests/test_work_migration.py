@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 class UnifiedDistributionTests(unittest.TestCase):
     def test_skill_entries_fit_reload_budget(self):
         oversized = []
+        # 개발용 skill-creator 연결(.gitignore 대상, 외부 스킬)만 이름으로 뺀다. 다른 이름의 스킬이 배포 폴더에 들어오면 함께 본다.
         for path in (ROOT / ".claude/skills").glob("*/SKILL.md"):
+            if path.parent.name == "skill-creator":
+                continue
             normalized = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
             # Windows 체크아웃(core.autocrlf)은 줄마다 CR을 더한다. 설치본이 그 형태여도 예산 안이어야 한다.
             windows = normalized.replace("\n", "\r\n")
@@ -34,12 +37,12 @@ class UnifiedDistributionTests(unittest.TestCase):
 
     def test_removed_unattended_runtime_is_not_distributed(self):
         skills = ROOT / ".claude/skills"
-        self.assertEqual(len(list(skills.glob("*/SKILL.md"))), 13)
-        for relative in (".claude/skills/ralph", ".claude/skills/ralph-iterate",
-                         "scripts/gx-ralph.sh", "scripts/test-gx-ralph.sh"):
+        self.assertEqual(len([path for path in skills.glob("*/SKILL.md") if path.parent.name != "skill-creator"]), 11)
+        for relative in (".claude/skills/ralph", ".claude/skills/ralph-iterate"):
             self.assertFalse((ROOT / relative).exists(), relative)
+        self.assertEqual(sorted(path.name for path in (ROOT / "scripts").glob("*ralph*")), [])
         workflow = (ROOT / ".github/workflows/lint.yml").read_text(encoding="utf-8")
-        self.assertNotIn("test-gx-ralph.sh", workflow)
+        self.assertNotIn("ralph", workflow.lower())
 
     def test_review_contract_survives_installation_without_source_repository(self):
         sources = ("context/SKILL.md", "context/references/intake.md")
@@ -87,8 +90,6 @@ class UnifiedDistributionTests(unittest.TestCase):
     def test_installed_skills_do_not_reference_removed_runtime(self):
         stale = []
         for path in (ROOT / ".claude/skills").rglob("*.md"):
-            if "dev" in path.parts:
-                continue
             text = path.read_text(encoding="utf-8-sig")
             if "dev/references/" in text:
                 stale.append(str(path.relative_to(ROOT)))

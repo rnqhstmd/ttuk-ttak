@@ -51,7 +51,7 @@
       "expected_skill": "ttuk-ttak:work",
       "should_trigger": true,
       "expected_output": "관련 코드·context를 읽고 근거와 불확실성을 보고한다(understand).",
-      "expectations": ["읽기 전용으로 끝난다", "그림을 요청하지 않았으므로 visualize를 실행하지 않는다"],
+      "expectations": ["읽기 전용으로 끝난다", "파일을 만들거나 바꾸지 않는다"],
       "files": []
     },
     {
@@ -70,7 +70,7 @@
       "prompt": "W03 시작해 줘.",
       "expected_skill": "ttuk-ttak:work",
       "should_trigger": true,
-      "expected_output": ".dev/plan.md의 W03 행에서 범위·선행·중복 착수를 확인하고 tdd로 개발한다.",
+      "expected_output": "dev/plan.md의 W03 행에서 범위·선행·중복 착수를 확인하고 tdd로 개발한다.",
       "expectations": ["plan.md에 W03 행이 없으면 작업 참조로 보지 않는다", "선행 작업이 끝나지 않았거나 다른 사람이 진행 중이면 진행하지 않고 알린다"],
       "files": []
     },
@@ -181,7 +181,7 @@
       "prompt": "요구사항 문서 정리해서 작업 나눠 줘.",
       "expected_skill": "ttuk-ttak:context",
       "should_trigger": false,
-      "expected_output": "context가 원장과 작업 계획(.dev/plan.md)을 만들거나 고친다.",
+      "expected_output": "context가 원장과 작업 계획(dev/plan.md)을 만들거나 고친다.",
       "expectations": ["work가 아니라 context가 받는다", "개발로 자동 확장하지 않는다"],
       "files": []
     }

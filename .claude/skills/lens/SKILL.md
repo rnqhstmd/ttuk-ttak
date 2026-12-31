@@ -27,7 +27,7 @@ allowed-tools:
 
 - `Task(subagent_type="Explore")`: 읽기 전용 탐색 에이전트에 같은 범위·예산·출력 계약을 전달한다. 대응 도구나 슬롯이 없으면 오케스트레이터가 직접 탐색한다.
 - `Task(subagent_type="ttuk-ttak:{name}")`: 공통 규약의 배포된 `codex-roles/index.json`과 역할 본문·도구 제약을 읽고 태스크 전문과 함께 `spawn_agent`에 전달한다. 실제 스키마와 모델 허용 목록을 따른다. 고정 모델 역할을 Ttuk Ttak 역할 대신 선택하지 않는다.
-- 질문: 두 하네스 모두 질문 도구(Claude `AskUserQuestion`, Codex `request_user_input` 계열)를 쓰지 않고 대화로 묻고 실제 답변을 기다린다. Claude Code의 결정 기록 훅이 질문 도구의 답을 `.dev/{브랜치}/decisions.md`에 남기기 때문이다. 이 스킬은 **질문 기록 helper**, pending/capture 파일, 작업 상태 파일을 만들지 않는다. 필요한 질문·답변은 대화 안에서만 유지한다. 공통 규약의 파일 기록 절차보다 이 읽기 전용 경계가 우선한다.
+- 질문: 두 하네스 모두 질문 도구(Claude `AskUserQuestion`, Codex `request_user_input` 계열)를 쓰지 않고 대화로 묻고 실제 답변을 기다린다. Claude Code의 결정 기록 훅이 질문 도구의 답을 작업 기록 폴더의 `decisions.md`에 남기기 때문이다. 이 스킬은 **질문 기록 helper**, pending/capture 파일, 작업 상태 파일을 만들지 않는다. 필요한 질문·답변은 대화 안에서만 유지한다. 공통 규약의 파일 기록 절차보다 이 읽기 전용 경계가 우선한다.
 - 내용 검색은 Claude Code에서 Grep·Glob 도구로 한다.
 - `allowed-tools`는 Codex 권한 강제가 아니다. 모든 자식에도 아래 경계를 전달한다.
 

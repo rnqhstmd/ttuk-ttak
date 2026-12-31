@@ -20,9 +20,9 @@ allowed-tools: ["Bash(python *)", "Bash(python3 *)", "Bash(git *)", "Bash(svn *)
 ## 구현과 검증
 
 - 보호 브랜치(main, master, develop)에서 코드를 바꾸지 않는다. 작업 브랜치 이름은 config의 `conventions.branchFormat`을 따른다. 기존 미커밋 변경·stash·다른 작업의 기록을 보존한다.
-- 바뀐 동작별로 **실패를 직접 확인한 뒤 구현**한다. 기대한 동작 때문에 실패한 테스트 이름을 출력에서 확인하고, 그 테스트가 구현 뒤 같은 명령·범위에서 통과해야 한다. 컴파일·실행기 오류는 먼저 해결하되, 대상 시그니처가 없으면 구현 쪽이 빈 뼈대를 만들어 실패를 확인·기록한다. 테스트 기대값을 약화하지 않는다. 문구·스타일처럼 동작이 그대로면 관련 테스트를 새로 요구하지 않는다.
-- 공용 코드와 계약을 바꿨으면 직접 소비하는 쪽도 확인한다. 계획·디버깅·리뷰 대응도 이 흐름으로 하고, 맡길 때는 `ttuk-ttak:` 역할(실패 테스트 red-writer, 구현·지적 수정 implementer, 넓은 조사 researcher)만 쓴다. 다른 플러그인 스킬·에이전트는 사용자가 지정할 때만 쓴다. 역할·리뷰 보고는 작업 기록 폴더 `reports/`에 둔다. RED 역할에는 승인된 동작·경계·공개 계약과 관련 테스트 명령만 넘긴다.
-- 고영향 변경은 `ttuk-ttak:reviewer`가 인수 기준·결정 원문과 변경을 대조하고 이를 어기는 반례를 찾는다. diff 전달·지적 처리는 [독립 리뷰](references/review.md)를 따른다. 시나리오가 있는 `[동작결함]`은 red-writer 실패 테스트로 재현될 때만 고치고, 기대값 근거가 없으면 사용자에게 묻는다.
+- 관련 동작을 테스트 명령 한 번으로 확인할 묶음으로 나누고, 묶음마다 **실패를 직접 확인한 뒤 구현**한다. 실패한 테스트 이름을 출력에서 확인하고, 구현 뒤 같은 명령·범위로 통과해야 한다. 실패를 못 본 동작은 '실패 미확인'으로 기록·보고한다. 테스트 기대값을 약화하지 않는다. 문구·스타일처럼 동작이 그대로면 테스트를 새로 요구하지 않는다. 묶음·순서·위임·표기는 [실행 방식](references/execution.md)을 따른다.
+- 공용 코드와 계약을 바꿨으면 직접 소비하는 쪽도 확인한다. 코드 수정·테스트 실행은 **한 번에 하나**만 한다. 읽기 전용 조사·비판·리뷰는 함께 맡겨도 된다. 계획·디버깅·리뷰 대응도 이 흐름으로 하고, 구현은 `ttuk-ttak:implementer`, 조사는 `ttuk-ttak:researcher`에만 맡긴다. 다른 플러그인 스킬·에이전트는 사용자가 지정할 때만 쓴다. 역할 보고는 작업 기록 폴더 `reports/`에 둔다.
+- 설계 비판을 거친 변경과 고영향 변경은 `ttuk-ttak:reviewer`가 인수 기준·결정 원문과 변경을 대조하고 이를 어기는 반례를 찾는다. diff 전달·지적 처리는 [독립 리뷰](references/review.md)를 따른다. 시나리오가 있는 `[동작결함]`은 red-writer 실패 테스트로 재현될 때만 고치고, 기대값 근거가 없으면 사용자에게 묻는다.
 - 마지막에 `ttuk-ttak:verify`로 관련 테스트·빌드를 실행한다. 인수 기준마다 실행한 테스트나 실제 확인 결과를 연결하고, 미충족·미확인은 구별해 보고한다. 화면 테스트에는 [프론트엔드 테스트](references/frontend-testing.md), 모의 동작만 검증할 위험이 있으면 [테스트 안티패턴](references/testing-anti-patterns.md)을 읽는다.
 - 기본 종료점은 검증하고 보고하는 데까지다. 커밋·push·PR은 요청 또는 `workflowDefaults.stopAt`이 정한 범위에서 `ttuk-ttak:commit`·`ttuk-ttak:pull-request`로 진행한다. SVN 커밋은 사용자가 직접 한다.
 
@@ -30,26 +30,26 @@ allowed-tools: ["Bash(python *)", "Bash(python3 *)", "Bash(git *)", "Bash(svn *)
 
 - W 작업은 [팀 작업의 착수·재개·완료](../work/references/team-work.md)를 따른다. 선행 작업과 다른 팀원의 착수를 확인하고 검증·인수 결과가 갖춰진 뒤에만 완료를 확정한다. 작업표에 없는 변경은 요청 없이 새 W로 등록하지 않는다.
 - 작업 중 확정된 팀 결정은 현재 작업의 `decisions.md`에 선택·이유·적용 범위와 원문 위치를 남긴다. 이후 작업에도 적용할 규칙이 달라졌다면 W 유무와 관계없이 해당 `context/` 문서를 갱신하고 결정 위치를 연결한다. 일회성 예외는 작업 기록에 둔다.
-- 기록이 허용된 개발은 첫 테스트·구현 수정 전 현재 작업의 `state.md`에 목표와 사용자에게 보여 준 계획(작은 수정 포함), 결정 위치, 남은 일을 기록한다. 승인이 필요한 작업은 실제 승인 근거도 연결한다. Git은 `.dev/{브랜치명의 /를 -로 바꾼 값}/state.md`, SVN은 `.dev/{작업 이름}/state.md`이고 이름을 로컬 `.dev/.active` 첫 줄에 둔다.
+- 기록이 허용된 개발은 첫 테스트·구현 수정 전 현재 작업의 `state.md`에 목표와 사용자에게 보여 준 계획(작은 수정 포함), 결정 위치, 남은 일을 기록한다. 승인이 필요한 작업은 실제 승인 근거도 연결한다. Git은 `dev/{브랜치명의 /를 -로 바꾼 값}/state.md`, SVN은 `dev/{작업 이름}/state.md`이고 이름을 로컬 `dev/.active` 첫 줄에 둔다. route가 `work-dir`를 알려 주면 그 폴더를 쓴다.
 
 ```yaml
 pipeline: tdd
-status: in_progress     # completed, cancelled
-verify-status: pending  # passed
+status: in_progress # completed, cancelled
+verify-status: pending # passed
 verify-fingerprint: ""
-run-id: "20261207-153000-delete-timeout"   # 날짜-시각-영문이름
+run-id: "20261207-153000-delete-timeout" # 날짜-시각-영문이름
 goal: "건물 일괄 삭제 실패 수정"
-stop-at: verify         # commit, pr
+stop-at: verify # commit, pr
 branch: fix/delete-timeout
-base: develop           # 브랜치 기준, PR 대상
-work-id: W150           # W 작업일 때만
+base: develop # 브랜치 기준, PR 대상
+work-id: W150 # W 작업일 때만
 current-step: "원인 확인, 수정 전"
 ```
 
-각 상태 키는 한 번만 쓴다. 후속 수정 시 `in_progress`·`pending`으로 두고 `verify-fingerprint`와 기존 `verify-tree`·`verify-target`을 비운다. 같은 범위의 결정은 이어 쓰고 사용자가 요청한 변경은 계획에 넣는다. 검증 통과 뒤에도 `in_progress`를 유지하고, 요청한 커밋·PR을 마쳤거나 사용자가 마무리했을 때 `completed`로 바꾼다. 보고에 결정 위치를 넣는다.
+각 상태 키는 한 번만 쓴다. 후속 수정 시 `in_progress`·`pending`으로 두고 `verify-fingerprint`와 기존 `verify-tree`·`verify-target`을 비운다. 같은 범위의 결정은 이어 쓰고 사용자가 요청한 변경은 계획에 넣는다. 검증을 통과하면 [마무리](references/closing.md)를 따른다. 그 뒤에도 `in_progress`를 유지하고, 요청한 커밋·PR을 마쳤거나 사용자가 마무리했을 때 `completed`로 바꾼다. 보고에 결정 위치를 넣는다.
 
 ## 재개와 옛 옵션
 
 `--resume`은 현재 작업 기록과 결정 원문을 읽는다. 예전 단계 커서를 다시 실행하지 않는다. 철회·범위 종료·미응답·취소를 존중하며 닫힌 범위를 새 실행으로 승격하지 않는다. `--ralph`, `ralph.lock`, 진행 중 구형 Ralph 기록은 중단하고 알린다.
 
-옛 옵션 `--core`·`--isolated`·`--from-plan`·`--handoff`는 더 쓰지 않는다고 알리고 요청 본문대로 진행한다. 답할 사용자가 없으면 미결정과 이유를 알리고 해당 작업을 중단한다.
+답할 사용자가 없으면 미결정과 이유를 알리고 해당 작업을 중단한다.

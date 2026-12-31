@@ -210,6 +210,7 @@ class DecisionTests(unittest.TestCase):
 
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertFalse((Path(workspace) / ".dev").exists())
+                    self.assertFalse((Path(workspace) / "dev").exists())
 
     def test_mixed_codex_answers_drop_blank_values_without_trimming_valid_text(self):
         payload = {
@@ -228,7 +229,7 @@ class DecisionTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("git"), "Git is required")
     def test_capture_cli_appends_utf8_answers_at_repository_root_from_subfolder(self):
-        # 하위 폴더(frontend/src)에서 물어도 저장소 루트의 .dev/<브랜치>에 모인다.
+        # 하위 폴더(frontend/src)에서 물어도 저장소 루트의 dev/<브랜치>에 모인다.
         script = Path(capture.__file__).with_name("codex_hook.py")
         with tempfile.TemporaryDirectory() as workspace:
             root = Path(workspace)
@@ -236,7 +237,7 @@ class DecisionTests(unittest.TestCase):
             subprocess.run(["git", "symbolic-ref", "HEAD", "refs/heads/feature/q1"], cwd=root, check=True)
             nested = root / "frontend" / "src"
             nested.mkdir(parents=True)
-            path = root / ".dev" / "feature-q1" / "decisions.md"
+            path = root / "dev" / "feature-q1" / "decisions.md"
             for tool_name, key, value in (
                 ("request_user_input", "verify_action", {"answers": ["검증 실행"]}),
                 ("AskUserQuestion", "확인할까요?", "예"),
@@ -265,9 +266,11 @@ class DecisionTests(unittest.TestCase):
             self.assertIn("**A.** 예", record)
             self.assertNotIn("**Q.** verify_action", record)
             self.assertFalse((nested / ".dev").exists())
+            self.assertFalse((nested / "dev").exists())
+            self.assertFalse((root / ".dev").exists())
 
     def test_capture_cli_records_folder_outside_git_and_svn_as_no_branch(self):
-        # 작업 사본이 아닌 폴더(저장소를 담은 상위 폴더 등)의 결정도 빠지지 않는다 — 그 폴더의 .dev/no-branch에 기록한다.
+        # 작업 사본이 아닌 폴더(저장소를 담은 상위 폴더 등)의 결정도 빠지지 않는다 — 그 폴더의 dev/no-branch에 기록한다.
         script = Path(capture.__file__).with_name("codex_hook.py")
         with tempfile.TemporaryDirectory() as workspace:
             payload = {
@@ -283,7 +286,7 @@ class DecisionTests(unittest.TestCase):
                 env={key: value for key, value in os.environ.items() if key != "CLAUDE_PROJECT_DIR"},
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            record = Path(workspace) / ".dev" / "no-branch" / "decisions.md"
+            record = Path(workspace) / "dev" / "no-branch" / "decisions.md"
             self.assertIn("**A.** 예", record.read_text(encoding="utf-8"))
 
     def test_capture_cli_reports_left_lock_as_context_without_blocking(self):
@@ -390,10 +393,11 @@ class DecisionTests(unittest.TestCase):
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
-            record = root / ".dev" / "feature-q1" / "decisions.md"
+            record = root / "dev" / "feature-q1" / "decisions.md"
             self.assertTrue(record.is_file())
             self.assertIn("**ID.** q1", record.read_text(encoding="utf-8"))
-            self.assertFalse((root / ".dev" / "no-branch").exists())
+            self.assertFalse((root / "dev" / "no-branch").exists())
+            self.assertFalse((root / ".dev").exists())
             self.assertEqual(
                 global_config.read_text(encoding="utf-8"),
                 "[user]\n\tname = Capture Test\n",

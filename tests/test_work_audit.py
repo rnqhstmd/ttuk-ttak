@@ -173,7 +173,7 @@ class F08ScopeBeforeEndpointTests(Project):
 
 class F09RetiredRequestTests(Project):
     def test_paths_filenames_and_management_requests_are_not_execution(self):
-        for goal in ("scripts/gx-ralph.sh 파일 삭제해줘", "gx-ralph.sh 지워줘",
+        for goal in ("scripts/run-ralph.sh 파일 삭제해줘", "run-ralph.sh 지워줘",
                      ".claude/skills/ralph-iterate/SKILL.md 정리해줘", "`/ralph` 스킬 파일 지워줘",
                      "--ralph 옵션 지워줘", "--ralph가 뭐야?", "--ralph는 왜 없어졌어",
                      "--ralph에서 TDD로 전환해줘", "ralph에서 일반 TDD로 전환할 방법 알려줘",
@@ -183,7 +183,7 @@ class F09RetiredRequestTests(Project):
 
     def test_explicit_execution_is_still_blocked(self):
         for goal in ("랄프로 개발해줘", "루프 돌려", "랄프 루프 돌려줘", "/ralph", "--ralph 결제 기능 구현",
-                     "문서를 정리해줘. 그리고 랄프로 개발해줘", "gx-ralph.sh 지우고 랄프로 개발해줘",
+                     "문서를 정리해줘. 그리고 랄프로 개발해줘", "run-ralph.sh 지우고 랄프로 개발해줘",
                      "랄프로 전환해서 개발해줘"):
             with self.subTest(goal=goal):
                 self.assertEqual(work.route(self.root, "implement", goal=goal)["action"], "unsupported-request")
@@ -457,7 +457,7 @@ class F36LegacyExitTests(Project):
                     path.with_name("ralph.lock").write_text("runner", encoding="utf-8")
                 result = work.route(self.root, "implement", goal="새 기능")
                 self.assertEqual(result["action"], action)
-                for needle in ("새 브랜치", "워크트리", "/ttuk-ttak:work", "새 범위", "--slug", ".dev/.active"):
+                for needle in ("새 브랜치", "워크트리", "/ttuk-ttak:work", "새 범위", "--slug", "dev/.active"):
                     self.assertIn(needle, result["reason"])
                 # v4: 이유를 보여 주고 멈춘다. 워크트리는 사용자가 만들고 work가 대신 만들지 않는다.
                 self.assertNotIn("work가", result["reason"])
