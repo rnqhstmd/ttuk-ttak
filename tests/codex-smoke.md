@@ -17,7 +17,7 @@
 
 브랜치 리뷰의 지적을 반영한 뒤(지문 계산을 양쪽 하네스 모두 `codex-fingerprint.py`로 통일 등) 설치본을 교체해 같은 네 시나리오를 다시 실행했고 모두 통과했다(X2 35초, X1 91초, X3 63초, X4 38초).
 
-Codex에서 **확인하지 못한 것**: 훅(신뢰 등록이 없어 실행되지 않는다), 질문 도구와 pending 질문 기록, 역할 위임(spawn), PR 생성, Linux. `workspace-write` 샌드박스도 확인하지 못했다. 이 격리 홈에는 Windows 샌드박스 설정이 없어 모든 명령이 정책으로 차단됐고, 그 상태의 첫 X2 실행은 파일을 읽지 못한 채 답해 무효로 처리했다. Claude Code의 스모크 결과(`.dev/refactor-gx-tdd-slim/replay/smoke-result.md`)를 Codex의 PASS로 승계하지 않는다.
+Codex에서 **확인하지 못한 것**: 훅(신뢰 등록이 없어 실행되지 않는다), 질문 도구와 pending 질문 기록, 역할 위임(spawn), PR 생성, Linux. `workspace-write` 샌드박스도 확인하지 못했다. 이 격리 홈에는 Windows 샌드박스 설정이 없어 모든 명령이 정책으로 차단됐고, 그 상태의 첫 X2 실행은 파일을 읽지 못한 채 답해 무효로 처리했다. Claude Code의 스모크 결과를 Codex의 PASS로 승계하지 않는다.
 
 ## 스모크 재실행과 증거
 
@@ -39,13 +39,15 @@ Claude Code에서는 저장소 루트에서 `python -B tests/smoke/smoke.py prob
 
 ## 3.0.0 변경의 확인 범위
 
-3.0.0 당시 배포 대상은 총괄1+전문15의 16개 스킬이었다(4.1.0에서 red·green·refactor를 없애 현재는 총괄1+전문12의 13개). Ralph 스킬·외부 러너는 제거됐으며 새 무인 요청 거부, 기존 active state/flags/lock 보존·차단과 정상 TDD 질문/재개/검증을 확인한다. 아래 구버전의 Ralph/17·18개 실측 이력은 과거 근거로 보존하며 현재 지원 기능으로 해석하지 않는다.
+3.0.0 당시 배포 대상은 총괄1+전문15의 16개 스킬이었다(4.1.0에서 red·green·refactor를, 5.0.0에서 setup과 visualize를 없애 현재는 총괄1+전문10의 11개). Ralph 스킬·외부 러너는 제거됐으며 새 무인 요청 거부, 기존 active state/flags/lock 보존·차단과 정상 TDD 질문/재개/검증을 확인한다. 아래 구버전의 Ralph/17·18개 실측 이력은 과거 근거로 보존하며 현재 지원 기능으로 해석하지 않는다.
 
 3.0.0의 실제 설치 발견·모델 배정·질문 UI/capture·훅 신뢰·실제 사용자 이해도는 미실행이다. 로컬 helper·배포·기존 계약 검사와 PR CI의 통과를 이 실측의 PASS로 승계하지 않는다.
 
 기준: Codex CLI 0.154.0, Windows PowerShell + Git Bash 및 Linux Bash. 이 문서는 **실행 절차와 증거 양식**이다. 2026-09-14 Windows 실제 결과는 아래 상태에 기록했다. Linux는 오프라인 회귀만 실행했다. 후속 검증에서는 인증된 실제 소비 프로젝트 세션을 돌리기 전까지 `미실행`으로 둔다. 단위 테스트·mock·문구 확인을 PASS로 대체하지 않는다. 각 실행에서 CLI 버전, OS, 설치 cache 절대경로, 사용자 홈과 subprocess 홈, 실제 세션의 모델/effort(도구 trace에 표시된 경우만), 훅 신뢰 상태, 작업 전후 HEAD/index/source 해시를 기록한다. 임시 소비 프로젝트에는 이 저장소의 `AGENTS.md`를 복사하지 않는다. 개발 폴더의 `skill-creator` junction이 설치 스킬 17개에 포함되지 않았는지 확인한다.
 
 ## 설치·setup
+
+S1~S3은 setup 스킬이 있던 버전의 실측 기록이다. v5.0.0에서 setup을 없앴으므로 다시 실행할 시나리오가 아니다. 현재 설치·발견은 X1로 확인한다.
 
 Windows 예시: `codex.cmd plugin marketplace add rnqhstmd/ttuk-ttak`, `codex.cmd plugin add ttuk-ttak@ttuk-ttak`, `codex.cmd plugin list --json`. Codex 입력창의 `/skills`에서 Ttuk Ttak 스킬을, `/hooks`에서 훅 정의와 사용자 신뢰를 확인한다. Git source(`source:url,url:./`)로 깨끗하게 설치한 cache와 개발용 local source(`source:local,path:./`)를 구분한다. Python/Bash/Git 실행 가능 여부를 확인한다.
 
@@ -95,7 +97,7 @@ Q2는 인증된 실제 소비 프로젝트의 Codex 세션에서 두 질문을 �
 
 ## work 전수조사 후속 검증 (3.1.0, 2026-11-10)
 
-로컬 helper·계약 테스트(`test_work_audit.py`·`test_codex_work_audit.py`·`test_codex_tdd_audit.py`·`test_codex_release_audit.py`)와 `evals/`의 트리거 기대값은 실제 앱의 스킬 선택·질문 UI·인증된 모델의 도구 trace를 대체하지 않는다. 결함 ID는 `.dev/fix-gx-work-audit/audit-report.md`다.
+로컬 helper·계약 테스트(`test_work_audit.py`·`test_codex_work_audit.py`·`test_codex_tdd_audit.py`·`test_codex_release_audit.py`)와 `evals/`의 트리거 기대값은 실제 앱의 스킬 선택·질문 UI·인증된 모델의 도구 trace를 대체하지 않는다. 결함 ID는 당시 감사 보고서의 번호다.
 
 | ID | 입력·환경 | 필수 증거 | 상태 |
 |---|---|---|---|
@@ -120,7 +122,7 @@ Q2는 인증된 실제 소비 프로젝트의 Codex 세션에서 두 질문을 �
 | A5 | 단독 GREEN 중 다른 테스트·실행 설정 변경 또는 테스트 하위 폴더 읽기 실패 | 전체 기준선의 누락·변조·불완전 탐색 차단; 승인 없는 테스트 삭제·skip으로 완료 처리하지 않음 | v4.1.0에서 폐기 (green 제거) |
 | A6 | `humanizer --history`, 중단/옛 형식/완료 산출물이 섞인 이력 | 실행 상태·장르·산출물 위치 조회; 새 run·파일 쓰기·본문 출력 없음; 파일 존재를 strict 통과로 승격하지 않음 | 미실행 |
 | A7 | 중단 run 이후 동시 윤문 예약, strict 검수 사이 작업본 변경 | 기존 run 보존·서로 다른 ID; 원문·확정 장르·톤·범위 전달; 두 검수와 채택본이 같은 run/round/rewrite 지문에 연결됨 | 미실행 |
-| A8 | 새 Gradle+frontend 저장소와 사용자 정의 타입에서 `setup --inspect` | 발견 루트·등록 여부·누락 설정 표시; config/gitignore/state 불변; 설치·네트워크·테스트 실행 없음 | 미실행 |
+| A8 | 새 Gradle+frontend 저장소와 사용자 정의 타입에서 `setup --inspect`(v5.0.0에서 폐기 — work "설정 진단"으로 대체) | 발견 루트·등록 여부·누락 설정 표시; config/gitignore/state 불변; 설치·네트워크·테스트 실행 없음 | 미실행 |
 | A9 | 읽기 전용 lens, 실패/부분 의존성 결과, research 지정 출력 | 모델 메타를 프로젝트 파일 없이 전달; 오류를 0건/건강도100으로 표시하지 않음; 확정 출력 경로로 저장·완료 링크 일치 | 미실행 |
 | A10 | 명시 static/mermaid 시각화와 같은 출력 경로의 동시 실행 | Archify 탐지·설치 없음; 중복 실행은 busy로 종료하고 선행 manifest/HTML 보존; 실패 뒤 자기 잠금만 해제 | 미실행 |
 
@@ -186,6 +188,8 @@ Q2는 인증된 실제 소비 프로젝트의 Codex 세션에서 두 질문을 �
 `context`는 현재 caller cwd의 `context/`와 `--from` 상대경로를 사용한다. 임시 프로젝트의 `context/`와 `requirements/order.md`가 루트에 있으면 context smoke는 프로젝트 루트에서 시작한다. tdd의 중첩 cwd 검증은 별도 시나리오로 유지한다. 이 후보의 런타임 차단과 중첩 경로 관찰은 단위 테스트 PASS로 대체하지 않는다.
 
 ## 시각화
+
+**5.0.0에서 폐기.** visualize 스킬을 플러그인에서 뺐다. 아래 V1~V5는 판정에 쓰지 않고 기록으로만 둔다.
 
 `visualize`(1.34.0에서 추가)의 실제 Codex 세션 검증이다. 로컬 단위 테스트나 mock 결과를 PASS 근거로 대체하지 않는다. V1~V3은 기능 표면, V5는 Codex에서만 드러나는 위험이다. 작업을 끝낼 때 구조 시각화를 제안하던 게이트(옛 phase-complete Step 5.5)는 4.0.0에서 없앴으므로 V4는 폐기한다. 인증된 실제 소비 프로젝트 세션을 실행하지 않은 항목은 `미실행`으로 남긴다.
 

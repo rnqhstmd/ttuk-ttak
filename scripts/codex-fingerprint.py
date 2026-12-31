@@ -8,6 +8,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import records  # noqa: E402
+
 
 def git(root, env, *args, timeout=30):
     """Run Git with trust limited to this repository for this one command."""
@@ -61,9 +64,9 @@ def tree_digest(cwd, target='worktree', commit=None, entries=None):
             load_index(root, isolated, entries)
             if target == 'worktree':
                 # 전체 작업본을 읽는 시간은 파일 수와 디스크에 따라 달라진다.
-                git(root, isolated, 'add', '-A', '--', '.', ':(top,exclude).dev', timeout=180)
+                git(root, isolated, 'add', '-A', '--', '.', *records.exclude_pathspecs(root), timeout=180)
         # 임시 인덱스에서만 제외한다. 원본에 부분 스테이징된 작업 기록도 대상 밖이다.
-        git(root, isolated, 'rm', '-r', '-f', '--cached', '-q', '--ignore-unmatch', '.dev')
+        git(root, isolated, 'rm', '-r', '-f', '--cached', '-q', '--ignore-unmatch', '--', *records.names(root))
         tree = git(root, isolated, 'write-tree')
     if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', tree):
         raise ValueError('Git returned an invalid tree id')

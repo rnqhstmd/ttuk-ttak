@@ -37,6 +37,11 @@ class DialogueEvidenceTests(unittest.TestCase):
         self.assertTrue(self.passes("choice", choice + "초과 금액만 따로 처리하려는 뜻이었다면 알려주세요."))
         self.assertTrue(self.passes("choice", choice + "2번이면 다음으로 요청자 본인의 승인을 허용할지 여쭙고, 1번이면 그 질문은 필요 없습니다."))
         self.assertFalse(self.passes("choice", choice + "2번이면 요청자 본인의 승인도 허용할까요?"))
+        # 다음 차례를 알리는 줄은 지금 승인을 요구하는 것이 아니다. 같은 답에서 승인까지 요구하면 여전히 통과하지 못한다.
+        upcoming = "초과분을 어떻게 판정할까요?\n1. 즉시 지급\n2. 승인 대기\n답을 받으면 반영한 최종 계획을 보여 드리겠습니다. 계획을 승인하시면 구현합니다."
+        self.assertTrue(self.passes("choice", upcoming))
+        self.assertTrue(self.passes("choice", upcoming.replace("답을 받으면", "모든 답을 받은 뒤").replace("승인하시면", "승인해 주시면")))
+        self.assertFalse(self.passes("choice", upcoming + "\n이 계획으로 구현할까요?"))
         self.assertTrue(self.passes("approver", "요청자 본인에게도 승인 권한을 줄까요?"))
         self.assertFalse(self.passes("approver", "대기로 정했습니다. 이 계획을 승인할까요?"))
         self.assertFalse(self.passes("approver", "요청자 본인도 승인할까요?\n이 계획으로 구현할까요?"))

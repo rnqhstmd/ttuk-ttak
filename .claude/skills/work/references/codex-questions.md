@@ -10,7 +10,7 @@
 
 ## 필수 질문의 등록·대기·재개
 
-설치된 [질문 helper](../../../../scripts/codex-question.py)를 사용한다. 단, 읽기 전용 요청(계획만·설계만·리뷰만)·문서 저장 금지·대화 전용 계획의 질문은 helper에 등록하지 않고 자연어로 묻고 실제 답을 기다린다. 경로는 codex-runtime에서 확인한 설치 루트와 소비 프로젝트 루트로 조립한다. `--dev-dir`은 해당 프로젝트 안의 현재 `.dev/<branch-slug>`다. 작업 기록을 시작하기 전처럼 state.md가 아직 없으면 현재 Git 브랜치·SVN 활성 작업을 기준으로 같은 작업 경로를 먼저 확정한다. 순수 context 등 파이프라인 밖 질문은 `.dev/<현재 브랜치 또는 작업 slug>`에 질문만 저장하며 가짜 pipeline state를 생성하지 않는다.
+설치된 [질문 helper](../../../../scripts/codex-question.py)를 사용한다. 단, 읽기 전용 요청(계획만·설계만·리뷰만)·문서 저장 금지·대화 전용 계획의 질문은 helper에 등록하지 않고 자연어로 묻고 실제 답을 기다린다. 경로는 codex-runtime에서 확인한 설치 루트와 소비 프로젝트 루트로 조립한다. `--dev-dir`은 해당 프로젝트 안의 현재 작업 기록 폴더 `dev/<branch-slug>`다(옛 폴더에서 시작한 작업은 `.dev/<branch-slug>`, route 결과의 `work-dir`와 같다). 작업 기록을 시작하기 전처럼 state.md가 아직 없으면 현재 Git 브랜치·SVN 활성 작업을 기준으로 같은 작업 경로를 먼저 확정한다. 순수 context 등 파이프라인 밖 질문은 `.dev/<현재 브랜치 또는 작업 slug>`에 질문만 저장하며 가짜 pipeline state를 생성하지 않는다.
 
 등록 입력 예:
 
@@ -18,13 +18,13 @@
 {"phase":"design","goal":"사용자 원문 목표","run_id":"20261109-153000-pay-limit","questions":[{"id":"design_approval","header":"설계 확인","question":"설계서를 확인해주세요.","options":[{"label":"승인 (Recommended)","description":"구현 단계로 진행합니다."},{"label":"수정 요청","description":"수정 내용을 후속 질문으로 확인합니다."}]}]}
 ```
 
-`goal`·`run_id`는 선택이지만 state가 아직 없는 질문에는 넣는다. 그래야 다음 요청에서 route가 `pending-goal`·`pending-run-id`로 같은 작업의 질문인지 대조한다. 이때 `--dev-dir`은 현재 작업 디렉토리 `.dev/<branch-slug>`(SVN은 활성 slug, `--slug`로 새 slug를 시작하면 그 새 slug)여야 route가 찾는다.
+`goal`·`run_id`는 선택이지만 state가 아직 없는 질문에는 넣는다. 그래야 다음 요청에서 route가 `pending-goal`·`pending-run-id`로 같은 작업의 질문인지 대조한다. 이때 `--dev-dir`은 현재 작업 디렉토리 `dev/<branch-slug>`(SVN은 활성 slug, `--slug`로 새 slug를 시작하면 그 새 slug)여야 route가 찾는다.
 
 Windows PowerShell 예시:
 
 ```powershell
-python "$pluginRoot/scripts/codex-question.py" register --cwd '<PROJECT_ROOT>' --dev-dir '.dev/<slug>' --input '<question.json>'
-python "$pluginRoot/scripts/codex-question.py" status --cwd '<PROJECT_ROOT>' --dev-dir '.dev/<slug>'
+python "$pluginRoot/scripts/codex-question.py" register --cwd '<PROJECT_ROOT>' --dev-dir 'dev/<slug>' --input '<question.json>'
+python "$pluginRoot/scripts/codex-question.py" status --cwd '<PROJECT_ROOT>' --dev-dir 'dev/<slug>'
 ```
 
 1. `register`의 exit 0을 확인한 뒤 질문을 표시한다. `pending-question.json`에 stable snake_case id·원래 phase·질문·선택지가 보존된다. 기존 미응답 질문을 새 질문으로 덮어쓰지 않는다.
@@ -40,13 +40,13 @@ python "$pluginRoot/scripts/codex-question.py" status --cwd '<PROJECT_ROOT>' --d
 ```
 
 ```powershell
-python "$pluginRoot/scripts/codex-question.py" answer --cwd '<PROJECT_ROOT>' --dev-dir '.dev/<slug>' --input '<actual-answer.json>'
+python "$pluginRoot/scripts/codex-question.py" answer --cwd '<PROJECT_ROOT>' --dev-dir 'dev/<slug>' --input '<actual-answer.json>'
 ```
 
 6. 미응답 질문을 버리고 새 작업으로 가겠다는 **실제 사용자 답변**이 있을 때만 `discard`로 폐기한다. 시간 경과·새 요청의 도착만으로 폐기하지 않고 pending 파일을 직접 지우지 않는다. exit 0이면 pending이 같은 디렉토리의 `discarded-question-<UTC 시각>.json`으로 보관되고 `decisions.md`에 폐기 사유가 기록된다. 형식이 깨진 pending도 원문 바이트를 보관 파일에 담고 해제한다(결과 `malformed: true`, 정상 pending은 `malformed: false`). pending 없음, `.question-lock` 있음, `--reason` 누락·빈 값이면 exit 2(`{"status":"blocked","error"}`)이므로 멈추고 보고한다. 질문 helper의 `answer` 영수증(`answered-question.json`)은 선택값(`answers`)도 남겨, 나눠 보낸 답을 다시 보내도 완료된 답과 대조한다.
 
 ```powershell
-python "$pluginRoot/scripts/codex-question.py" discard --cwd '<PROJECT_ROOT>' --dev-dir '.dev/<slug>' --reason '<실제 사용자 결정 근거>'
+python "$pluginRoot/scripts/codex-question.py" discard --cwd '<PROJECT_ROOT>' --dev-dir 'dev/<slug>' --reason '<실제 사용자 결정 근거>'
 ```
 
 helper 입력은 오케스트레이터가 전달한 실제 사용자 답변에 의존한다. helper가 앱 사용자 이벤트의 진위를 증명하거나 하네스 모든 도구를 강제로 차단하는 것은 아니다. optional 질문에는 helper를 의무 등록하지 않으며 도구의 무응답 처리 규칙을 따른다. 헤드리스 실행에서 필수 질문이 필요하면 BLOCKED와 질문·phase를 결과에 표시해 종료한다. 작업 기록은 쓰기가 허용된 경우에만 저장한다. 무응답을 승인으로 간주하지 않는다.

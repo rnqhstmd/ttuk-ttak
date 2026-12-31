@@ -5,7 +5,7 @@
 # 검사 항목:
 #  1. 버전 4중 일치 (.claude-plugin/plugin.json / marketplace.json / .codex-plugin/plugin.json / CHANGELOG) + 태그 이후 변경 시 버전 상승
 #  2. 서브에이전트 도구명 Task 통일 (Agent( 호출 문법·allowed-tools Agent 선언 금지)
-#  3. 구현 역할 정리 범위·리뷰 판정 블록 (implementer 정리 금지 목록, reviewer verdict 블록, 삭제한 RGR 단독 스킬·역할 잔존 금지)
+#  3. 구현 역할 정리 범위·역할 보고 계약 (implementer 정리 금지 목록·실패 미확인·git 상태 금지, reviewer 보고 파일, 삭제한 RGR 단독 스킬·역할 잔존 금지)
 #  4. verify 상태·지문 기록, 스테이징·HEAD 소비 경로와 훅 계산 규약
 #  5. 디스패치 이름 ↔ agents/ 정의 대조
 #  6. 셸 스크립트 CRLF 금지
@@ -15,7 +15,7 @@
 # 10. force-push deny 패턴 bare 형태 커버 (settings.json)
 # 11. 제거된 Ralph 배포 자산과 레거시 실행 차단 계약
 # 12. work 단일 진입·배포·공통 리소스 계약
-# 13. 모델 프로파일 선택 제거 확인 (config 키·tdd 오버라이드·setup 질문이 남아 있지 않음)
+# 13. 모델 프로파일 선택 제거 확인 (config 키·tdd 오버라이드가 남아 있지 않음, setup 스킬 부재)
 # 14. 번들 경로 규약(하네스 중립 상대경로) + config.json 부트스트랩
 # 15. context 반영 커밋 규칙 + 단일 진입점 형제 스킬 호출
 # 16. force-push 훅 가드 G4
@@ -24,7 +24,7 @@
 # 19. 언어 중립화 projectTypes SSOT 계약
 # 20. 리뷰 후속 v1.21.1 계약 (사용자 문서·경계 밖 소비 지점)
 # 21. 프론트엔드 테스트 규약 계약 (셀렉터 규약 2중 동기·UI 안티패턴)
-# 22. 하네스·복수 타입 검증 계약 (등록 검증·복합 타입·프론트 힌트·구축 가이드·하네스 적응 노트)
+# 22. 하네스·복수 타입 검증 계약 (복합 타입·프론트 힌트·구축 가이드·하네스 적응 노트)
 # 23. 작업 계획(.dev/plan.md) 계약 — 계획 파서 픽스처·context 계획 절·의사결정 기록 훅
 # 24. 리뷰 발견 단계 커버리지 계약 (커버리지 지시 존재·보고 개수 상한 금지·보안 보고 표현)
 # 25. 외부 반복 실행기와 전용 CI 제거
@@ -50,8 +50,6 @@ skill_contract_text() {
     printf '%s\n' "$TDD_SKILL_TEXT"
   elif [ "$1" = .claude/skills/verify/SKILL.md ]; then
     cat "$1" .claude/skills/verify/references/fingerprint.md
-  elif [ "$1" = .claude/skills/setup/SKILL.md ]; then
-    cat "$1" .claude/skills/setup/references/{project-type-registration,authentication-git,authentication-svn,google-chat}.md
   elif [ "$1" = .claude/skills/humanizer/SKILL.md ]; then
     cat "$1" .claude/skills/humanizer/references/{quick-ko,quick-en,strict,voice}.md
   else
@@ -116,24 +114,25 @@ else
   ok "allowed-tools Agent 선언 없음"
 fi
 
-echo "[3/27] 구현 역할 정리 범위·리뷰 판정 블록"
+echo "[3/27] 구현 역할 정리 범위·역할 보고 계약"
 # REFACTOR 금지 목록은 구현 역할(implementer) 한 곳에 둔다. 단독 RGR 스킬과 전용 역할은 v4.1.0에서 삭제했다.
 for item in "동작 변경" "새 기능 추가" "에러 핸들링" "성능 최적화" "인터페이스 시그니처 변경"; do
   grep -q "$item" agents/implementer.md || fail "정리 금지 항목 '$item' 누락: agents/implementer.md"
 done
 grep -q "프로젝트 루트" agents/red-writer.md || fail "프로젝트 루트 전달 누락: agents/red-writer.md"
 grep -q "프로젝트 루트" agents/implementer.md || fail "프로젝트 루트 전달 누락: agents/implementer.md"
-grep -q "spec_verdict" agents/reviewer.md \
-  || fail "spec_verdict 블록 정의(producer) 누락: agents/reviewer.md"
-grep -q "quality_verdict" agents/reviewer.md \
-  || fail "quality_verdict 블록 정의(producer) 누락: agents/reviewer.md"
+# 읽는 곳이 없던 기계 판정 블록(spec_verdict·quality_verdict)은 v5.0.0에서 없앴다. 판정은 산문의 Part 1·Part 2 판정으로 읽는다.
+grep -q "보고 파일" agents/reviewer.md || fail "보고 파일 경로 입력 누락: agents/reviewer.md"
+if grep -qE "spec_verdict|quality_verdict" agents/reviewer.md; then fail "삭제한 기계 판정 블록 잔존: agents/reviewer.md"; fi
+grep -q "실패 미확인" agents/implementer.md || fail "실패 미확인 보고 누락: agents/implementer.md"
+grep -q "git 상태" agents/implementer.md || fail "git 상태 변경 금지 누락: agents/implementer.md"
 for d in red green refactor; do
   [ ! -e ".claude/skills/$d" ] || fail "삭제한 단독 RGR 스킬 잔존: .claude/skills/$d"
 done
 for a in coder qa-manager hacker simplifier product-owner test-architect green-coder refactor-coder; do
   [ ! -e "agents/$a.md" ] || fail "삭제한 역할 정의 잔존: agents/$a.md"
 done
-[ "$FAIL" -eq 0 ] && ok "정리 금지 목록, 프로젝트 루트 전달, reviewer verdict 블록, 삭제한 RGR 스킬·역할 부재"
+[ "$FAIL" -eq 0 ] && ok "정리 금지 목록, 프로젝트 루트 전달, 역할 보고 계약, 삭제한 RGR 스킬·역할 부재"
 
 echo "[4/27] verify 게이트 판별식 키 존재"
 for f in .claude/rules/skill-routing.md .claude/rules/git-workflow.md .claude/skills/tdd/SKILL.md; do
@@ -141,10 +140,9 @@ for f in .claude/rules/skill-routing.md .claude/rules/git-workflow.md .claude/sk
   grep -q "verify-status" "$f"   || fail "판별식 키(verify-status) 누락: $f"
 done
 # 훅이 지원하는 현재·과거 Ttuk Ttak 서명을 확인한다. 실제 허용·차단 판정은 hook-tests.sh에서 실행한다.
-for pipeline in tdd dev ralph; do
-  grep -qF "$pipeline" <(sed '/^[[:space:]]*#/d' .claude/hooks/pre-tool-guard.sh) \
-    || fail "훅의 Ttuk Ttak 파이프라인 식별 누락: $pipeline"
-done
+# tdd·dev는 훅의 다른 곳에도 나오는 글자라서 pipeline 값을 고르는 식을 찾는다(없앤 옛 스킬의 기록을 알아보는 곳이다).
+grep -qF "'tdd|dev|ralph'" <(sed '/^[[:space:]]*#/d' .claude/hooks/pre-tool-guard.sh) \
+  || fail "훅의 Ttuk Ttak 파이프라인 식별 누락: tdd|dev|ralph"
 grep -q "verify-status" .claude/hooks/pre-tool-guard.sh \
   || fail "판별식 키(verify-status) 누락: pre-tool-guard.sh"
 # 커밋·PR은 상태 파일을 재해석하지 않고 정확한 Git 대상을 공통 도우미에 넘긴다.
@@ -160,10 +158,10 @@ done
 grep -q "compute_fingerprint" .claude/hooks/pre-tool-guard.sh \
   || fail "훅 지문 계산 함수(compute_fingerprint) 누락: pre-tool-guard.sh"
 # 지문 계산 규약이 훅·verify·회귀 테스트에서 동일해야 한다
-# (임시 인덱스 트리 해시 + .dev 인덱스 제거 — git diff HEAD 방식은 신규 파일 스테이징 시 값이 바뀐다)
+# (임시 인덱스 트리 해시 + 기록 폴더 인덱스 제거 — git diff HEAD 방식은 신규 파일 스테이징 시 값이 바뀐다)
 for f in .claude/hooks/pre-tool-guard.sh .claude/skills/verify/SKILL.md scripts/hook-tests.sh; do
   grep -qF 'GIT_INDEX_FILE' <(skill_contract_text "$f") || fail "지문 계산의 임시 인덱스 규약 누락: $f"
-  grep -qF 'rm -r --cached -q --ignore-unmatch .dev' <(skill_contract_text "$f") || fail "지문 계산의 .dev 제외 규약 누락: $f"
+  grep -qF 'rm -r --cached -q --ignore-unmatch' <(skill_contract_text "$f") || fail "지문 계산의 기록 폴더 제외 규약 누락: $f"
   grep -qF 'write-tree' <(skill_contract_text "$f") || fail "지문 계산의 트리 해시 규약 누락: $f"
 done
 [ "$FAIL" -eq 0 ] && ok "상태 기록·훅·커밋 인덱스·PR HEAD의 지문 계약 확인"
@@ -228,7 +226,7 @@ grep -qF 'Bash(*git push* -f *)' .claude/settings.json \
 [ "$FAIL" -eq 0 ] && ok "deny 패턴 bare 형태 커버 확인"
 
 echo "[11/27] 제거된 Ralph 배포 자산·레거시 차단 계약"
-for removed in .claude/skills/ralph .claude/skills/ralph-iterate scripts/gx-ralph.sh scripts/test-gx-ralph.sh; do
+for removed in .claude/skills/ralph .claude/skills/ralph-iterate scripts/*ralph*; do
   [ ! -e "$removed" ] || fail "제거된 Ralph 실행 자산 잔존: $removed"
 done
 for contract in unsupported-request migration-required loop-active; do
@@ -253,11 +251,11 @@ grep -q 'Phase 실행 루프' "$TTUK_WORK" && fail "work에 두 번째 구현 �
 [ "$FAIL" -eq 0 ] && ok "work 배포·공통 리소스·TDD 인계 확인"
 
 echo "[13/27] 모델 프로파일 선택 제거 확인"
-# v4.0.0에서 표준/에코 선택을 없앴다. 설정 키·디스패치 오버라이드·setup 질문이 되살아나면 실패한다.
+# v4.0.0에서 표준/에코 선택을 없앴다. 설정 키·디스패치 오버라이드가 되살아나면 실패한다. setup 스킬은 v5.0.0에서 없앴다.
 grep -q '"modelProfile"' .claude/config.json && fail "config.json에 modelProfile 키가 남아 있음"
 grep -qE 'model: "sonnet"|modelProfile' .claude/skills/tdd/SKILL.md && fail "tdd에 모델 프로파일 규칙이 남아 있음"
-grep -qF 'label: "에코"' <(skill_contract_text .claude/skills/setup/SKILL.md) && fail "setup에 모델 프로파일 질문이 남아 있음"
-[ "$FAIL" -eq 0 ] && ok "config 키·tdd 규칙·setup 질문 없음 확인"
+[ ! -e .claude/skills/setup ] || fail "v5.0.0에서 없앤 setup 스킬 잔존"
+[ "$FAIL" -eq 0 ] && ok "config 키·tdd 규칙 없음, setup 스킬 부재 확인"
 
 echo "[14/27] 번들 경로 규약(상대경로) + config 부트스트랩"
 # 하네스 중립 규약: 번들 파일은 그 지시가 적힌 파일 기준 상대경로로 읽는다.
@@ -273,8 +271,8 @@ fi
 for f in .claude/skills/lens/SKILL.md; do
   grep -q '상대경로' "$f" || fail "번들 경로 규약(상대경로) 설명 누락: $f"
 done
-grep -qF 'Read("references/config.template.json")' <(skill_contract_text .claude/skills/setup/SKILL.md) \
-  || fail "setup config.json 번들 템플릿 생성 단계 누락"
+[ -f .claude/skills/work/references/config.template.json ] || fail "설정 템플릿 없음: work/references/config.template.json"
+grep -q 'codex-project-config.py' .claude/skills/work/references/settings.md || fail "설정 변경 helper 안내 누락: work/references/settings.md"
 # 상대경로가 실제 파일을 가리키는지 (오타·파일 이동 방어 — 절대경로 조립을 버린 대가로 필수)
 while IFS=: read -r f ref; do
   [ -z "$ref" ] && continue
@@ -303,13 +301,15 @@ grep -qF "'force-push '" scripts/git-target.py || fail "스캐너 force-push 판
 [ "$FAIL" -eq 0 ] && ok "force-push 훅 가드 확인"
 
 echo "[17/27] SVN .dev/.active 포인터 계약"
-grep -qF '.dev/.active' .claude/skills/tdd/SKILL.md || fail "svn .dev/.active producer 누락: tdd/SKILL.md"
-for f in .claude/hooks/pre-tool-guard.sh .claude/rules/skill-routing.md .claude/rules/git-workflow.md .claude/skills/verify/SKILL.md; do
-  grep -qF '.dev/.active' "$f" || fail "svn .dev/.active consumer 누락: $f"
+grep -qF 'dev/.active' .claude/skills/tdd/SKILL.md || fail "svn dev/.active producer 누락: tdd/SKILL.md"
+for f in .claude/rules/skill-routing.md .claude/rules/git-workflow.md .claude/skills/verify/SKILL.md; do
+  grep -qF 'dev/.active' "$f" || fail "svn dev/.active consumer 누락: $f"
 done
+# 훅과 route helper는 기록 폴더 이름을 직접 쓰지 않고 기록 폴더 목록(새 dev/, 옛 .dev/)에서 .active를 찾는다.
+grep -qF '$record_name/.active' .claude/hooks/pre-tool-guard.sh || fail "svn .active consumer 누락: .claude/hooks/pre-tool-guard.sh"
 grep -q 'ACTIVE_SLUG' .claude/hooks/pre-tool-guard.sh || fail "훅 ACTIVE_SLUG 해석 누락"
 # work route helper도 SVN 활성 작업을 .dev/.active로 읽는다 — 해석이 훅·capture와 어긋나면 잠금 검사를 놓친다.
-grep -qF '".active"' scripts/work.py || fail "svn .dev/.active consumer 누락: scripts/work.py"
+grep -qF 'records.ACTIVE' scripts/work.py || fail "svn .active consumer 누락: scripts/work.py"
 [ "$FAIL" -eq 0 ] && ok "SVN .dev/.active producer·consumer·폴백 확인"
 
 echo "[18/27] 엣지케이스 조사 스킬 교체 + humanizer P1 커버리지"
@@ -323,21 +323,23 @@ done
 [ "$FAIL" -eq 0 ] && ok "edge-cases 진입점과 humanizer P1(E2/E5/E6) 확인"
 
 echo "[19/27] 언어 중립화(projectTypes SSOT) 계약 정합"
-# --- PR1: config 신규 필드 + verify 일반화 + 카탈로그 + setup 등록 단계 ---
+# --- PR1: config 신규 필드 + verify 일반화 + 카탈로그 + 타입 형식 문서 ---
 grep -q '"warningPattern"' .claude/config.json && fail "읽는 곳 없는 warningPattern이 템플릿에 남아 있음"
 grep -q '"artifacts"' .claude/config.json || fail "config 템플릿에 artifacts 필드 누락"
-CATALOG=.claude/skills/setup/references/project-type-hints.md
+CATALOG=.claude/skills/verify/references/project-type-hints.md
 [ -f "$CATALOG" ] || fail "힌트 카탈로그 없음: $CATALOG"
 grep -q 'java-spring' "$CATALOG" || fail "카탈로그-템플릿 정합: 기본 타입(java-spring) 행 부재"
 grep -q 'SSOT가 아니다' "$CATALOG" || fail "카탈로그 SSOT 아님 명시 문구 부재"
-grep -q '프로젝트 타입 등록' <(skill_contract_text .claude/skills/setup/SKILL.md) || fail "setup 프로젝트 타입 등록 단계 누락"
-grep -q 'java 계열' <(skill_contract_text .claude/skills/setup/SKILL.md) || fail "setup JDK 조건화 누락"
+TYPES_DOC=.claude/skills/verify/references/project-types.md
+[ -f "$TYPES_DOC" ] || fail "프로젝트 타입 형식 문서 없음: $TYPES_DOC"
+grep -q 'references/project-types.md' .claude/skills/verify/SKILL.md || fail "verify가 타입 형식 문서를 가리키지 않음"
+grep -q '전체 배열을 보낸다' "$TYPES_DOC" || fail "타입 형식 문서에 배열 교체 규칙 누락"
 # --- PR2: allowed-tools ---
 for f in .claude/skills/tdd/SKILL.md; do
   grep -qF 'Bash(make *)' "$f" || fail "allowed-tools 대표 도구(make) 누락: $f"
   grep -qF 'Bash(ceedling *)' "$f" || fail "allowed-tools 대표 도구(ceedling) 누락: $f"
 done
-[ "$FAIL" -eq 0 ] && ok "projectTypes SSOT 코어 필드·카탈로그·등록 단계·JDK 조건화·allowed-tools 확인"
+[ "$FAIL" -eq 0 ] && ok "projectTypes SSOT 코어 필드·카탈로그·타입 형식 문서·allowed-tools 확인"
 
 echo "[20/27] 리뷰 후속(v1.21.1) 계약 정합"
 grep -qE '언어 중립|모든 언어' _config.yml || fail "_config.yml description 언어 중립 미반영"
@@ -362,13 +364,10 @@ done
 grep -q 'Anti-Pattern 6' .claude/skills/tdd/references/testing-anti-patterns.md   || fail "UI 안티패턴 섹션 누락: testing-anti-patterns.md"
 [ "$FAIL" -eq 0 ] && ok "참조 파일·셀렉터 2중 동기·UI 안티패턴 확인"
 echo "[22/27] 하네스·복수 타입 검증 계약"
-TTUK_SETUP=.claude/skills/setup/SKILL.md
-CATALOG2=.claude/skills/setup/references/project-type-hints.md
-# G1: 등록한 명령을 실제 실행해 하네스 상태를 확인 (기존 등록 유지 경로 포함)
-grep -q '하네스 확인' <(skill_contract_text "$TTUK_SETUP") || fail "setup 하네스 확인 단계 누락 (등록 명령 미실행)"
-grep -q '기존 등록 유지' <(skill_contract_text "$TTUK_SETUP") || fail "setup 기존 등록 경로에도 하네스 확인 적용 누락"
-# G2: 모노레포 복합 타입 선택지 (주 타입 하나만 고르면 나머지 레이어가 영구 미검증)
-grep -q '복합 타입' <(skill_contract_text "$TTUK_SETUP") || fail "setup 복합 타입(모노레포) 선택지 누락"
+CATALOG2=.claude/skills/verify/references/project-type-hints.md
+# G1(등록 시 하네스 실행 확인)은 setup과 함께 v5.0.0에서 없앴다. 명령이 실제로 도는지는 verify가 검증 때 확인한다.
+# G2: 모노레포 복합 타입 (주 타입 하나만 등록하면 나머지 레이어가 영구 미검증)
+grep -q '복합 명령' "$TYPES_DOC" || fail "타입 형식 문서에 복합 타입(모노레포) 안내 누락"
 grep -q '복합 타입' "$CATALOG2" || fail "힌트 카탈로그 복합 타입 안내 누락"
 # G3: 프론트 테스트 러너 힌트 (node의 npm test 기본값은 프론트에서 대개 부재)
 grep -q 'vitest' "$CATALOG2" || fail "힌트 카탈로그 프론트 러너(vitest) 행 누락"
@@ -379,6 +378,7 @@ grep -q 'vitest' docs/test-harness-guide.md || fail "test-harness-guide.md JS/TS
 # 노트가 없으면 Codex에서 Task·AskUserQuestion·Skill 호출이 조용히 아무것도 하지 않고 게이트가 증발한다.
 for d in .claude/skills/*/; do
   sname=$(basename "$d")
+  [ "$sname" = skill-creator ] && continue  # 배포하지 않는 개발용 외부 스킬(.gitignore 대상)
   NOTES=$(grep -rl '하네스 적응' "$d" 2>/dev/null)
   if [ -z "$NOTES" ]; then
     # 목표형으로 줄인 스킬은 노트 대신 SKILL.md 한 줄로 공통 실행 규약(codex-runtime.md)을 가리킨다.
@@ -428,7 +428,7 @@ $(cat .claude/skills/work/references/codex-runtime.md)"
   grep -qF "$runtime_ref" "$d/SKILL.md" || fail "Codex 공통 규약 참조 누락: $sname"
 done
 [ -f .claude/skills/work/references/codex-runtime.md ] || fail "Codex 공통 실행 규약 누락"
-[ "$FAIL" -eq 0 ] && ok "등록 검증·복합 타입·프론트 힌트·구축 가이드·사용자 문서·하네스 노트 커버리지 확인"
+[ "$FAIL" -eq 0 ] && ok "복합 타입·프론트 힌트·구축 가이드·사용자 문서·하네스 노트 커버리지 확인"
 echo
 echo "[23/27] 작업 계획(plan.md) 계약"
 # plan.md 자체는 소비 프로젝트의 런타임 파일이라 이 저장소에 없다 — 문구 존재만 검사하고,
@@ -522,7 +522,7 @@ grep -qF 'Critical로 보고하되' agents/reviewer.md \
 
 echo "[25/27] 외부 반복 실행기와 전용 CI 제거"
 [ ! -f tests/test_codex_ralph.py ] || fail "제거된 Ralph 전용 검사 잔존"
-if grep -qE 'test-gx-ralph|gx-ralph[.]sh' .github/workflows/lint.yml; then
+if grep -qi 'ralph' .github/workflows/lint.yml; then
   fail "CI가 제거된 Ralph 러너를 호출함"
 fi
 [ "$FAIL" -eq 0 ] && ok "폐지된 러너와 CI 호출 없음"

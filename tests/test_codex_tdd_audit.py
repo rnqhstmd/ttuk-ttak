@@ -3,7 +3,6 @@
 각 검사 이름에 결함 ID(fNN)를 붙였다. 실제 모델 세션의 행동(질문 UI·도구 호출)은 이 검사가 증명하지 않는다.
 """
 
-import re
 import unittest
 from pathlib import Path
 
@@ -31,19 +30,14 @@ class EntryDescriptionTests(unittest.TestCase):
         self.assertRegex(text, r"일반[^.]*work", "일반 개발 요청은 work가 먼저 받는다")
 
 
-DEV_SKILL = re.compile(r"(?<![A-Za-z0-9_./-])(?:/(?:ttuk-ttak:)?)?dev(?![A-Za-z0-9_./-])")
-
-
 class LegacyAndReferenceTests(unittest.TestCase):
-    def test_f32_only_legacy_context_mentions_ttuk_dev(self):
-        for path in sorted(TDD.rglob("*.md")):
+    def test_f32_removed_dev_skill_is_never_called(self):
+        # 작업 기록 폴더도 dev다. `dev/plan.md`처럼 경로로 쓴 것은 맞고, 없앤 스킬을 부르는 것만 막는다.
+        call = r"(?<![\w./-])/dev(?![\w:/.-])|ttuk-ttak:dev(?![\w-])"
+        for path in (*sorted(TDD.rglob("*.md")), GOLDEN):
             for line in path.read_text(encoding="utf-8").splitlines():
-                if not DEV_SKILL.search(line):
-                    continue
-                with self.subTest(path=str(path.relative_to(TDD)), line=line[:50]):
-                    self.assertRegex(line, r"제거|이력|다른 파이프라인|구버전")
-                    self.assertNotRegex(line, r"dev로|dev를 사용|/dev")
-        self.assertNotIn("`/dev", GOLDEN.read_text(encoding="utf-8"))
+                with self.subTest(path=path.name, line=line[:50]):
+                    self.assertNotRegex(line, call)
 
 
 if __name__ == "__main__":

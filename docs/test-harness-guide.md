@@ -7,7 +7,7 @@ tdd는 **호스트에서 실행 가능한 테스트**가 있어야 동작한다 
 ## 공통 원칙
 
 1. **호스트 실행 가능**: 테스트는 개발 PC에서 `1개 명령`으로 실행되고 exit code로 성패를 반환해야 한다.
-2. **1개 명령**: 그 명령을 빌드 파일(`package.json`의 `test` 스크립트 등)이나 프로젝트 `CLAUDE.md`에 둔다. 첫 검증 때 verify가 찾아 실행하고, 실제로 동작하면 `.claude/config.json`의 `projectTypes.{타입}.test`에 저장한다. 미리 직접 등록하려면 `/ttuk-ttak:setup`의 "프로젝트 타입 등록"을 쓴다.
+2. **1개 명령**: 그 명령을 빌드 파일(`package.json`의 `test` 스크립트 등)이나 프로젝트 `CLAUDE.md`에 둔다. 첫 검증 때 verify가 찾아 실행하고, 실제로 동작하면 `.claude/config.json`의 `projectTypes.{타입}.test`에 저장한다. 미리 직접 등록하려면 work에 "테스트 명령 등록해줘"라고 요청한다.
 3. **실패 메시지**: 실패 시 어떤 assertion이 왜 실패했는지 출력되어야 RGR의 RED 확인이 성립한다.
 
 ## C 프로젝트
@@ -103,7 +103,7 @@ it('천단위_구분기호를_넣는다', () => {
 - **하위 디렉토리 타입**: `detect`에 경로를 적는다 (`"detect": ["frontend/package.json"]`, `"test": "pnpm test"`). `/`가 들어간 detect는 저장소 상대 경로로 찾고, 명령은 찾은 파일의 디렉토리(`frontend`)에서 실행된다. 관련 테스트만 고를 수 있어 큰 저장소에 유리하다. 같은 디렉토리로 들어가는 앞의 `cd frontend &&`는 테스트 선택 helper가 벗겨 내지만, 다른 디렉토리로 가는 `cd`는 config 오류다.
 - **루트 명령**: 저장소 루트에서 도는 명령으로 등록한다 (`pnpm --dir frontend test`). `cd frontend && ...` 형태는 권한 prefix와 매칭되지 않아 실행마다 프롬프트가 뜬다.
 
-`/ttuk-ttak:setup`으로 직접 등록하면 등록 직후 이 타입이 실제로 감지되는지 확인하고, 감지되지 않으면 원인과 config 수정안을 보여준다. 백엔드와 함께 등록하는 복합 타입 구성은 `setup/references/project-type-hints.md`의 "복합 타입" 절을 따른다.
+직접 등록하려면 work에 "테스트 명령 등록해줘"라고 요청한다. 등록한 타입이 실제로 감지되는지 확인하고, 감지되지 않으면 원인과 config 수정안을 보여준다. 백엔드와 함께 등록하는 복합 타입 구성은 `verify/references/project-type-hints.md`의 "복합 타입" 절을 따른다.
 
 ### UI 테스트를 쓸 때
 
@@ -119,4 +119,4 @@ it('천단위_구분기호를_넣는다', () => {
 
 1. 샘플 테스트 1개가 통과하는지 확인 (`0 failures`).
 2. 이후 `/ttuk-ttak:work {요청}`으로 개발을 시작한다. 첫 검증 때 test 명령을 찾아 `.claude/config.json`에 저장한다. TDD를 명시해 바로 실행하려면 `/ttuk-ttak:tdd {요청}`을 쓴다.
-3. (선택) Claude Code에서 테스트 명령마다 권한 확인이 뜨지 않게 하려면 `/ttuk-ttak:setup`의 "프로젝트 타입 등록"에서 명령과 실행 허용을 한 번에 등록한다.
+3. (선택) Claude Code에서 테스트 명령마다 권한 확인이 뜨지 않게 하려면 `.claude/settings.local.json`의 `permissions.allow`에 그 명령의 첫 토큰 권한(예: `Bash(make *)`)을 추가한다.

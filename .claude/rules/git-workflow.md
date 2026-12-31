@@ -36,7 +36,7 @@ tdd의 커밋·PR 검증은 대상 인덱스와 푸시할 HEAD를 각각 확인�
 
 베이스를 갱신하거나 브랜치를 옮겨야 하면 현재 작업의 기록과 사용자 범위를 먼저 확인한다. PR이 병합됐어도 기존 브랜치에 이어진 작업이나 미커밋 변경이 있는지 확인한다. W의 관련 원격 브랜치와 공유 여부는 [팀 작업](../skills/work/references/team-work.md)을 따른다.
 
-**제거된 실행 기록**: `.dev/{branch-slug}/state.md`가 `pipeline: ralph`·`status: in_progress`이거나 활성 flags에 Ralph가 있거나 `ralph.lock`이 남아 있으면 최신 상태 유지 절차 전에 읽기 전용으로 중단한다. 브랜치 복귀·pull·rebase·커밋이나 러너 재실행을 하지 않고 기록을 보존한다. 실행 종료를 확인한 뒤 사용자가 명시한 새 TDD 범위로 전환한다. 완료된 과거 기록을 새 실행의 승인으로 쓰지 않는다.
+**제거된 실행 기록**: 작업 기록 `dev/{branch-slug}/state.md`(옛 기록은 `.dev/{branch-slug}/state.md`)가 `pipeline: ralph`·`status: in_progress`이거나 활성 flags에 Ralph가 있거나 `ralph.lock`이 남아 있으면 최신 상태 유지 절차 전에 읽기 전용으로 중단한다. 브랜치 복귀·pull·rebase·커밋이나 러너 재실행을 하지 않고 기록을 보존한다. 실행 종료를 확인한 뒤 사용자가 명시한 새 TDD 범위로 전환한다. 완료된 과거 기록을 새 실행의 승인으로 쓰지 않는다.
 
 ---
 
@@ -50,7 +50,7 @@ SVN은 브랜치 없이 trunk에서 직접 작업한다. 별도 브랜치 생성
 
 SVN에서는 `/commit`, `/pull-request` 스킬을 지원하지 않는다. 사용자가 터미널에서 `svn commit`을 직접 실행하도록 안내한다 (PreToolUse 훅이 Claude의 `svn commit` 실행을 차단하므로 대신 실행하지 않는다).
 
-`.dev/.active`의 작업 기록(없으면 `.dev/trunk/state.md`)이 `pipeline: tdd`이면서 `status: in_progress` 또는 `status: completed`이면, 수동 커밋을 안내하기 직전에 [SVN 검증 지문](../skills/verify/references/targets.md)을 다시 계산한다. `verify-status: passed`와 기록된 지문이 현재 작업본에 일치할 때 안내하고, 값이 바뀌거나 비교할 수 없으면 재검증한다. 사용자 터미널의 직접 커밋은 훅의 적용 범위 밖이다.
+`dev/.active`의 작업 기록(없으면 `dev/trunk/state.md`, 옛 기록은 `.dev/` 아래)이 `pipeline: tdd`이면서 `status: in_progress` 또는 `status: completed`이면, 수동 커밋을 안내하기 직전에 [SVN 검증 지문](../skills/verify/references/targets.md)을 다시 계산한다. `verify-status: passed`와 기록된 지문이 현재 작업본에 일치할 때 안내하고, 값이 바뀌거나 비교할 수 없으면 재검증한다. 사용자 터미널의 직접 커밋은 훅의 적용 범위 밖이다.
 
 ### 최신 상태 유지
 

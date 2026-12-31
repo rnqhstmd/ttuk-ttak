@@ -15,13 +15,16 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import records  # noqa: E402
+
 
 INTENTS = ("implement", "resume")
 ENDPOINTS = ("verify", "commit", "pr")
 DEFAULT_ENDPOINT = "verify"
 # v3 계획 전용 실행이 남긴 읽기 전용 종료점. 저장된 state.md에서만 받아들이고 요청 값으로는 받지 않는다.
 SAVED_ENDPOINTS = ("understand", "plan") + ENDPOINTS
-# .dev/.active 첫 줄 해석은 .claude/hooks/capture_decision.py와 같다.
+# 기록 폴더의 .active 첫 줄 해석은 .claude/hooks/capture_decision.py와 같다.
 ACTIVE_SLUG = re.compile(r"[A-Za-z0-9._-]+")
 SEMVER = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 # 기존 기록을 두고 새 범위로 시작하는 방법. 별개 작업(scope-review-required)과 구버전 기록(migration-required) 안내가 같이 쓴다.
@@ -30,7 +33,7 @@ NEW_SCOPE = ("기존 기록·질문·잠금은 그대로 두고 새 범위로 �
              "`git worktree add <경로> -b <새 브랜치> <베이스>`로 새 워크트리를 직접 만드세요. 그 위치에서 "
              "`/ttuk-ttak:work <새 목표>`로 "
              "새 브랜치·새 run-id로 시작합니다. SVN: 새 목표를 `--slug <새 slug>`로 시작합니다. 이 검사는 그 slug의 "
-             "기록에만 적용되고 tdd가 `.dev/.active`를 새 slug로 바꿉니다.")
+             "기록에만 적용되고 tdd가 `dev/.active`를 새 slug로 바꿉니다.")
 LEGACY_NOTE = " 같은 브랜치·slug에서 전환을 다시 요청하면 같은 판정으로 돌아옵니다. 구버전 PRD·AC·커밋은 근거 문서로만 연결합니다."
 SCOPE_REVIEW = ("요청 목표가 진행 중 작업의 목표와 다릅니다. 같은 기능의 후속 요청이면 이 브랜치에서 묻지 않고 이어갑니다. "
                 "다른 기능이면 " + NEW_SCOPE)
@@ -373,10 +376,11 @@ def project_layout(project_root, git_safe_directory=None):
 
 def active_pointer(root):
     """capture_decision.py와 같게 첫 줄만 slug로 본다. 비었으면 None, 안전하지 않으면 trunk."""
-    path = root / ".dev" / ".active"
-    if not path.is_file():
+    path = next((root / name / records.ACTIVE for name in records.names(root)
+                 if (root / name / records.ACTIVE).is_file()), None)
+    if path is None:
         return None
-    lines = read_text(path, ".dev/.active").splitlines()
+    lines = read_text(path, path.parent.name + "/.active").splitlines()
     first = lines[0] if lines else ""
     if not first.strip():
         return None
@@ -393,32 +397,34 @@ def safe_slug(value):
 def active_state(layout, slug=None):
     """현재 state를 읽고, SVN 활성 포인터가 없고 후보가 여럿이면 선택만 요청한다.
 
-    SVN에서 slug를 명시하면 .dev/.active와 후보 탐색을 쓰지 않고 그 slug의 기록만 검사한다.
+    SVN에서 slug를 명시하면 .active와 후보 탐색을 쓰지 않고 그 slug의 기록만 검사한다.
     """
     root = layout["root"]
-    if not (root / ".dev").resolve().is_relative_to(root):
-        raise InputError("작업 디렉터리(.dev)가 프로젝트 밖을 가리킵니다")
+    bases = [root / name for name in records.names(root)]
+    for base in bases:
+        if not base.resolve().is_relative_to(root):
+            raise InputError(f"작업 디렉터리({base.name})가 프로젝트 밖을 가리킵니다")
     if slug is not None and layout["vcs"] != "svn":
         raise InputError("--slug는 SVN 작업 사본에서만 씁니다. git은 현재 브랜치가 작업 디렉터리를 정합니다")
     if layout["vcs"] == "svn":
         slug = slug or active_pointer(root)
         if not slug:
             candidates = []
-            for path in sorted((root / ".dev").glob("*/state.md")):
-                if not path.resolve().is_relative_to((root / ".dev").resolve()):
-                    raise InputError("활성 작업 경로가 .dev 밖을 가리킵니다")
-                if state_fields(path).get("status") == "in_progress":
-                    candidates.append(str(path.resolve()))
-            questions = []
-            for path in sorted((root / ".dev").glob("*/pending-question.json")):
-                if not path.resolve().is_relative_to(root):
-                    raise InputError("질문 기록이 프로젝트 밖을 가리킵니다")
-                questions.append(str(path.resolve()))
-            locks = []
-            for path in sorted((root / ".dev").glob("*/ralph.lock")):
-                if not path.resolve().is_relative_to((root / ".dev").resolve()):
-                    raise InputError("잠금 기록이 .dev 밖을 가리킵니다")
-                locks.append(str(path.parent.resolve() / path.name))
+            questions, locks = [], []
+            for base in bases:
+                for path in sorted(base.glob("*/state.md")):
+                    if not path.resolve().is_relative_to(base.resolve()):
+                        raise InputError(f"활성 작업 경로가 {base.name} 밖을 가리킵니다")
+                    if state_fields(path).get("status") == "in_progress":
+                        candidates.append(str(path.resolve()))
+                for path in sorted(base.glob("*/pending-question.json")):
+                    if not path.resolve().is_relative_to(root):
+                        raise InputError("질문 기록이 프로젝트 밖을 가리킵니다")
+                    questions.append(str(path.resolve()))
+                for path in sorted(base.glob("*/ralph.lock")):
+                    if not path.resolve().is_relative_to(base.resolve()):
+                        raise InputError(f"잠금 기록이 {base.name} 밖을 가리킵니다")
+                    locks.append(str(path.parent.resolve() / path.name))
             directories = sorted({str(Path(path).parent) for path in candidates + questions + locks})
             if len(directories) > 1:
                 return {"resume-candidates": candidates, "pending-candidates": questions,
@@ -441,9 +447,10 @@ def active_state(layout, slug=None):
         slug = branch.replace("/", "-")
     else:
         return {}, None
-    directory = (root / ".dev" / slug).resolve()
-    if not directory.is_relative_to(root) or not directory.is_relative_to((root / ".dev").resolve()):
-        raise InputError("활성 작업 경로가 .dev 밖을 가리킵니다")
+    located = records.work_dir(root, slug)
+    directory = located.resolve()
+    if not directory.is_relative_to(root) or not directory.is_relative_to(located.parent.resolve()):
+        raise InputError(f"활성 작업 경로가 {located.parent.name} 밖을 가리킵니다")
     path = directory / "state.md"
     if not path.exists():
         return {"work-directory": str(directory)}, None
@@ -458,7 +465,7 @@ def active_state(layout, slug=None):
                 raise git_failure(result, "상태 파일의 브랜치 확인")
             return result.stdout.splitlines()
         if len(declarations.get("branch", [])) > 1 or not owns_state(branch, fields.get("branch"), branches):
-            raise InputError("같은 .dev 경로에 다른 브랜치의 기록이 있습니다. 원래 브랜치를 확인해 기록을 이관하세요")
+            raise InputError("같은 작업 기록 경로에 다른 브랜치의 기록이 있습니다. 원래 브랜치를 확인해 기록을 이관하세요")
     return fields, str(path)
 
 
@@ -470,7 +477,7 @@ def scope_closed(fields):
 def elsewhere_candidates(layout, current):
     """현재 위치에 진행 중 실행이 없을 때 다른 slug·워크트리의 진행 중 tdd 실행을 읽기만 해서 찾는다.
 
-    이 체크아웃의 .dev/*/state.md와 `git worktree list --porcelain`의 각 워크트리 .dev/*/state.md를 본다.
+    이 체크아웃의 기록 폴더(dev/, .dev/)와 `git worktree list --porcelain`의 각 워크트리 기록 폴더에서 */state.md를 본다.
     같은 run이 여러 곳에 있으면 그 브랜치가 체크아웃된 워크트리의 기록을 쓴다. git 실패는 이 체크아웃만 본다.
     git은 그 브랜치가 로컬 또는 원격 추적 ref(refs/remotes, 네트워크 조회 없음)에 있을 때만 후보로 낸다.
     머지 뒤 지워진 브랜치의 기록은 이어갈 곳이 없다. ref 조회가 실패하면 이 거르기를 하지 않는다.
@@ -493,7 +500,8 @@ def elsewhere_candidates(layout, current):
         worktrees.insert(0, (root, None))
     chosen = {}
     for worktree, branch in worktrees:
-        for path in sorted((worktree / ".dev").glob("*/state.md")) if worktree.is_dir() else ():
+        states = [folder / "state.md" for folder in records.work_dirs(worktree)] if worktree.is_dir() else []
+        for path in (state for state in states if state.is_file()):
             if current is not None and same_path(path.parent, current):
                 continue
             try:
@@ -538,7 +546,7 @@ def route(project_root, intent, stop_at=None, goal="", git_safe_directory=None, 
     if stop_at is not None and stop_at not in ENDPOINTS:
         raise field_error("stop-at", stop_at, "|".join(ENDPOINTS))
     if slug is not None and not safe_slug(slug):
-        raise field_error("slug", slug, "영문·숫자·._- 조합(., .. 포함·마침표로 끝남 불가), tdd가 `.dev/.active`에 "
+        raise field_error("slug", slug, "영문·숫자·._- 조합(., .. 포함·마침표로 끝남 불가), tdd가 `dev/.active`에 "
                                         "쓰는 SVN 작업 slug")
     layout = project_layout(project_root, git_safe_directory)
     root = layout["root"]
@@ -558,6 +566,11 @@ def route(project_root, intent, stop_at=None, goal="", git_safe_directory=None, 
                 "reason": "브랜치가 없는 HEAD(detached)라 이어갈 작업을 정할 수 없습니다. 읽기 전용으로 보고만 하고 "
                           "체크아웃·브랜치 생성은 사용자가 정합니다."}
     directory = Path(state_file).parent if state_file else Path(state["work-directory"]) if state.get("work-directory") else None
+    if directory is not None:
+        # 이 작업의 기록(state.md·decisions.md·handoff.md)을 두는 폴더. 스킬은 경로를 직접 조립하지 않고 이 값을 쓴다.
+        base["work-dir"] = directory.resolve().relative_to(root.resolve()).as_posix()
+    if records.home(root) != records.NAME:
+        base["notices"].append("이 프로젝트의 dev/ 폴더는 다른 용도로 쓰이고 있어 작업 기록은 .dev/에 둡니다.")
     locked = bool(directory and (directory / "ralph.lock").exists())
     active = state.get("status") == "in_progress"
     pipeline = state.get("pipeline")
@@ -610,7 +623,7 @@ def route(project_root, intent, stop_at=None, goal="", git_safe_directory=None, 
                 "run-id": state.get("run-id") if active else None, "state-file": state_file,
                 "existing-pipeline": pipeline}
     if legacy:
-        cause = (f"진행 중 실행의 파이프라인({pipeline})이 tdd가 아니라 자동 재개하지 않습니다. " if pipeline
+        cause = (f"진행 중 실행의 기록(pipeline: {pipeline})이 tdd가 아니라 자동 재개하지 않습니다. " if pipeline
                  else MISSING_PIPELINE + " 구버전 기록이면 ")
         return {**base, "action": "migration-required", "reason": cause + NEW_SCOPE + LEGACY_NOTE,
                 "goal": saved_goal, "stop-at": saved_stop, "run-id": state.get("run-id"), "state-file": state_file,
@@ -686,7 +699,7 @@ def cancel(project_root, reason, run_id=None, git_safe_directory=None, slug=None
     if not text(reason):
         raise InputError("reason(작업 취소를 고른 실제 사용자 응답 근거)이 필요합니다")
     if slug is not None and not safe_slug(slug):
-        raise field_error("slug", slug, "영문·숫자·._- 조합, tdd가 `.dev/.active`에 쓰는 SVN 작업 slug")
+        raise field_error("slug", slug, "영문·숫자·._- 조합, tdd가 `dev/.active`에 쓰는 SVN 작업 slug")
     layout = project_layout(project_root, git_safe_directory)
     state, state_file = active_state(layout, slug)
     if state.get("detached-head"):

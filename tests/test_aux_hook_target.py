@@ -442,6 +442,62 @@ class VerifyStateTests(HookTargetFixture):
         self.assertIn('feat-q"x', reason)
 
 
+class WindowsJqNewlineTests(HookTargetFixture):
+    """Windows용 jq는 값 안의 줄바꿈을 CRLF로 내보낸다(GitHub Windows 실행기에는 jq가 있다).
+    그 CR 때문에 줄 이음을 놓치면 쪼갠 커밋과 다음 줄의 강제 푸시 옵션이 가드를 지나간다."""
+
+    def setUp(self):
+        super().setUp()
+        shims = self.parent / 'jq-shim'
+        shims.mkdir()
+        (shims / 'jq.py').write_text(
+            'import json, pathlib, sys\n'
+            'pathlib.Path(__file__).with_name("used").touch()\n'
+            'value = json.loads(sys.stdin.buffer.read().decode("utf-8"))\n'
+            'for key in sys.argv[-1].split("//")[0].strip().lstrip(".").split("."):\n'
+            '    value = value.get(key) if isinstance(value, dict) else None\n'
+            'if value is not None:\n'
+            '    sys.stdout.buffer.write((str(value) + "\\n").replace("\\n", "\\r\\n").encode("utf-8"))\n',
+            encoding='utf-8', newline='\n')
+        (shims / 'jq').write_text(
+            f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "{(shims / "jq.py").as_posix()}" "$@"\n',
+            encoding='utf-8', newline='\n')
+        (shims / 'jq').chmod(0o755)
+        self.env['PATH'] = str(shims) + os.pathsep + self.env['PATH']
+        self.jq_used = shims / 'used'
+
+    def test_line_continuations_survive_crlf_from_jq(self):
+        split_commit = 'git com' + '\\\n' + 'mit -m x'
+        self.assertEqual(self.decision(split_commit, cwd=self.protected), 'deny')
+        self.assertTrue(self.jq_used.is_file(), '가드가 jq 흉내를 쓰지 않았다 — 이 테스트가 CRLF 경로를 보지 못한다')
+        self.assertEqual(self.decision(f'git push origin x `\r\n  {FORCE}', tool='PowerShell'), 'deny')
+        self.assertEqual(self.decision(f'git push origin x `\n  {FORCE}', tool='PowerShell'), 'deny')
+        self.assertEqual(self.decision('git push origin x \\\n  ' + FORCE), 'deny')
+        self.assertEqual(self.decision('git status', cwd=self.protected), 'PASS')
+        self.assertEqual(self.decision('git com' + 'mit -m x', cwd=self.protected), 'deny')
+
+    def test_powershell_line_breaks_keep_their_meaning_with_crlf_from_jq(self):
+        # CR 하나도 PowerShell에서는 줄바꿈이다. 앞 글자와 붙여 git 호출을 놓치지 않는다.
+        lone_cr = 'Write-Host a\rgit com' + 'mit -m x'
+        self.assertEqual(self.decision(lone_cr, cwd=self.protected, tool='PowerShell'), 'deny')
+        crlf_lines = 'Write-Host a\r\ngit com' + 'mit -m x'
+        self.assertEqual(self.decision(crlf_lines, cwd=self.protected, tool='PowerShell'), 'deny')
+        self.assertEqual(self.decision('Write-Host a\r\ngit status', cwd=self.protected, tool='PowerShell'), 'PASS')
+
+
+class WindowsJqNewlineNoPythonTests(WindowsJqNewlineTests):
+    """jq가 CRLF를 내고 Python 3.10+도 없는 환경. 글자 기반 대체 판정이 같은 형태를 잡아야 한다."""
+
+    def setUp(self):
+        super().setUp()
+        shims = self.parent / 'no-python'
+        shims.mkdir()
+        for name in ('python3', 'python'):
+            (shims / name).write_text('#!/bin/sh\nexit 1\n', encoding='utf-8', newline='\n')
+            (shims / name).chmod(0o755)
+        self.env['PATH'] = str(shims) + os.pathsep + self.env['PATH']
+
+
 class NoPythonFallbackTests(HookTargetFixture):
     def setUp(self):
         super().setUp()
@@ -452,6 +508,13 @@ class NoPythonFallbackTests(HookTargetFixture):
             (shims / name).write_text('#!/bin/sh\nexit 1\n', encoding='utf-8', newline='\n')
             (shims / name).chmod(0o755)
         self.env['PATH'] = str(shims) + os.pathsep + self.env['PATH']
+
+    def test_original_crlf_after_backslash_is_not_joined_without_python(self):
+        # 원래부터 역슬래시+CR+LF인 명령은 bash에서 줄 이음이 아니다. 두 줄을 붙여 git 글자를 놓치면 안 된다.
+        self.assertEqual(self.decision('echo foo\\\r\ngit push ' + FORCE + ' origin x'), 'deny')
+        self.assertEqual(self.decision('echo foo\\\r\ngit com' + 'mit -m x', cwd=self.protected), 'deny')
+        # 줄 이음으로 쪼갠 commit(역슬래시+LF)도 Python 없이 잡는다.
+        self.assertEqual(self.decision('git com' + '\\\n' + 'mit -m x', cwd=self.protected), 'deny')
 
     def test_feature_commit_passes_without_python(self):
         self.assertEqual(self.decision('git commit -m feature-work'), 'PASS')
@@ -496,6 +559,17 @@ class NoPythonFallbackTests(HookTargetFixture):
         # 결함 5·9: 대문자 GIT, 변수·치환으로 쓴 실행 파일도 현재 위치의 커밋으로 검사한다.
         self.assertDecisions(['GIT commit -m x', '$(echo git) commit -m x', 'eval "$(echo git commit -m x)"',
                               'G=git; $G commit -m x', 'rtk err svn ci -m x'], 'deny', cwd=self.protected)
+
+
+class PowerShellLineBreakTests(HookTargetFixture):
+    """jq 유무와 관계없이 CR 하나·CRLF 줄바꿈과 백틱 줄 이음을 같은 뜻으로 본다."""
+
+    def test_lone_cr_and_crlf_separate_commands(self):
+        for text in ('Write-Host a\rgit com' + 'mit -m x', 'Write-Host a\r\ngit com' + 'mit -m x'):
+            with self.subTest(text=text):
+                self.assertEqual(self.decision(text, cwd=self.protected, tool='PowerShell'), 'deny')
+        self.assertEqual(self.decision(f'git push origin x `\r\n  {FORCE}', tool='PowerShell'), 'deny')
+        self.assertEqual(self.decision(f'git push origin x `\n  {FORCE}', tool='PowerShell'), 'deny')
 
 
 class PowerShellToolTests(HookTargetFixture):

@@ -138,7 +138,7 @@ class M5SetupRequiredTests(Project):
         self.assertEqual(work.route(self.root, "implement", goal="새 기능")["action"], "implement")
 
     def test_path_detect_markers_match_repository_relative_paths(self):
-        # kreb처럼 경로형 detect만 쓰는 두 타입: 루트에 감지 파일이 없어도 등록된 것으로 본다.
+        # 경로형 detect만 쓰는 두 타입: 루트에 감지 파일이 없어도 등록된 것으로 본다.
         self.git()
         (self.root / "pyproject.toml").unlink()
         for marker in ("backend/build.gradle.kts", "frontend/package.json"):

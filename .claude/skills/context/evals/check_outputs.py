@@ -40,7 +40,8 @@ def valid_dependencies(rows):
 
 def grade(case, project):
     fixture = case["fixture"]
-    rows = table(project / ".dev/plan.md")
+    plan = project / "dev/plan.md"
+    rows = table(plan if plan.is_file() else project / ".dev/plan.md")
     by_id = {row["ID"]: row for row in rows}
     plan_header = ("ID", "작업", "도메인", "요구사항", "의존", "작업 위치", "상태")
     initial = {row[0]: dict(zip(plan_header, row)) for row in fixture["plan_rows"]}

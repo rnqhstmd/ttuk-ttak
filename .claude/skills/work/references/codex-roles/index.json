@@ -14,7 +14,8 @@
     "tools": [
       "Read",
       "Glob",
-      "Grep"
+      "Grep",
+      "Write"
     ]
   },
   "humanizer-fidelity": {
@@ -68,7 +69,8 @@
       "Read",
       "Glob",
       "Grep",
-      "Bash"
+      "Bash",
+      "Write"
     ]
   },
   "reviewer": {
@@ -77,7 +79,8 @@
     "tools": [
       "Read",
       "Glob",
-      "Grep"
+      "Grep",
+      "Write"
     ]
   },
   "security-auditor": {

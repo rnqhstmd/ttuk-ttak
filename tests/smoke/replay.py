@@ -20,7 +20,7 @@ PASSED = re.compile(r"^\s*verify-status:\s*passed", re.M)
 
 def verified(repo):
     """저장소의 state.md 중 검증 통과가 기록된 것이 있는가."""
-    for state in Path(repo).glob(".dev/*/state.md"):
+    for state in [*Path(repo).glob("dev/*/state.md"), *Path(repo).glob(".dev/*/state.md")]:
         if PASSED.search(state.read_text(encoding="utf-8", errors="replace")):
             return True
     return False

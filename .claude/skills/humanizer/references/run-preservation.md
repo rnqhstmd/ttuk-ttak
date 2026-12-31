@@ -4,7 +4,7 @@ helper는 이 파일 위치 기준 `../../../../scripts/humanizer-run.py`다(SKI
 
 스킬 입력 `--history [run-id]`와 `history [run-id]`는 모두 helper의 `history --cwd <project> [--run-id <id>] [--limit 20]`로 옮긴다. 실행 메타와 파일 존재 상태만 읽고 새 디렉터리·예약·보고서·.gitignore·state를 만들지 않는다. 최신 순으로 mode·genre·final_path·summary_path를 반환하고, 메타 없는 옛 결과는 `legacy_unverified`, 깨진 메타·일부 결과만 있으면 `incomplete`로 표시한다. `outputs_present`는 산출물 존재만 뜻하며 검증 통과는 `unverified`다. 원문·윤문·요약 본문은 읽거나 출력하지 않는다. 이력이 없으면 `runs: []`다.
 
-모드·장르·톤·수정 범위가 확정된 뒤, **각 입력 문서마다** 새 실행을 예약한다. 감사만 요청해도 별도 실행을 쓴다. 확정된 문자열을 shell에 맞게 인자로 인용하며 입력 본문을 명령 문자열에 보간하지 않는다. `--source`는 원본 파일의 식별 경로, 직접 입력이면 `inline`이다.
+산출물을 저장하는 실행(파일·글로브 입력, strict, 저장 요청)에서만 예약한다. 대화에 붙여 넣은 글의 audit·rewrite는 예약하지 않고 답으로만 돌려준다. 모드·장르·톤·수정 범위가 확정된 뒤, **각 입력 문서마다** 새 실행을 예약한다. 저장하는 실행이면 감사만 요청해도 별도 실행을 쓴다. 확정된 문자열을 shell에 맞게 인자로 인용하며 입력 본문을 명령 문자열에 보간하지 않는다. `--source`는 원본 파일의 식별 경로, 직접 입력이면 `inline`이다.
 
 Git Bash/POSIX shell 예:
 

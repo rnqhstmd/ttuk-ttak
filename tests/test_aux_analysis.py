@@ -49,7 +49,7 @@ class AuxAnalysisTests(unittest.TestCase):
     def test_new_template_does_not_confirm_gradle_and_nested_frontend(self):
         self.write("build.gradle", "plugins {}")
         self.write("frontend/package.json", '{"scripts":{"test":"vitest run"}}')
-        template = (ROOT / ".claude/skills/setup/references/config.template.json").read_text(encoding="utf-8")
+        template = (ROOT / ".claude/skills/work/references/config.template.json").read_text(encoding="utf-8")
         self.write(".claude/config.json", template)
         before = self.snapshot()
         report = self.scan("template")
@@ -298,7 +298,7 @@ class AuxAnalysisTests(unittest.TestCase):
         saved = self.invoke("research-output.py", "save", "--output", report["output_path"],
                             stdin="# 비교\n확인한 결과\n")
         self.assertEqual(saved["output_path"], expected)
-        self.assertEqual(saved["context_command"], '/context <도메인명> --from "' + expected + '"')
+        self.assertEqual(saved["context_command"], '/ttuk-ttak:context <도메인명> --from "' + expected + '"')
         self.assertEqual(Path(expected).read_text(encoding="utf-8"), "# 비교\n확인한 결과\n")
         self.assertFalse((self.project / ".research/인증 비교.md").exists())
 

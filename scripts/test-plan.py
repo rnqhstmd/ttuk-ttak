@@ -12,6 +12,9 @@ import shlex
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import records  # noqa: E402
+
 EXCLUDED = {'.git', '.dev', 'node_modules', '.gradle', 'build', 'dist', '.venv', '__pycache__'}
 DEPENDENCIES = {'package.json', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml',
                 'bun.lock', 'bun.lockb', 'build.gradle', 'build.gradle.kts',
@@ -20,9 +23,12 @@ DEPENDENCIES = {'package.json', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yam
                 'uv.lock', 'go.mod', 'go.sum', 'Cargo.toml', 'Cargo.lock'}
 
 
-def selection_excluded(path):
-    """Pipeline records and context Markdown under context/; code kept in context/ still selects tests."""
-    return path.startswith('.dev/') or bool(re.fullmatch(r'context/.+\.md', path))
+def selection_excluded(path, names):
+    """Pipeline records and context Markdown under context/; code kept in context/ still selects tests.
+
+    names is records.names(root): a project folder named dev/ that is not a Ttuk Ttak records folder still selects tests.
+    """
+    return ('/' in path and records.is_record(path, names)) or bool(re.fullmatch(r'context/.+\.md', path))
 
 
 def digest(value):
@@ -74,8 +80,10 @@ def detected(path, patterns):
 
 
 def walk(root, start):
+    owned = records.owned(root)
     for directory, folders, names in os.walk(start):
-        folders[:] = sorted(f for f in folders if f not in EXCLUDED and not Path(directory, f).is_symlink())
+        folders[:] = sorted(f for f in folders if f not in EXCLUDED and not Path(directory, f).is_symlink()
+                            and not (owned and f == records.NAME and Path(directory) == Path(root)))
         yield from (Path(directory, name).relative_to(root).as_posix() for name in sorted(names))
 
 
@@ -252,9 +260,10 @@ def plan(args):
     for project in projects:
         project['settings'] = project_commands(project['cwd'], project['settings'])
     # Pipeline records and root context/ documents do not select tests; context/ stays in the fingerprint.
+    record_names = records.names(root)
     paths = sorted({relative(p) for p in (changed_paths(root, args.base) +
                                          (read_json(args.changed_file) if args.changed_file else []))
-                    if not selection_excluded(relative(p))})
+                    if not selection_excluded(relative(p), record_names)})
     tests = sorted({relative(p) for p in read_json(args.tests_file)}) if args.tests_file else []
     for path in set(paths) | set(tests):
         if not (root / path).resolve().is_relative_to(root):

@@ -9,6 +9,9 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import records  # noqa: E402
+
 
 def svn(root, *args):
     proc = subprocess.run(['svn', *args], cwd=root, capture_output=True, check=True, timeout=90)
@@ -20,6 +23,7 @@ def fingerprint(root):
     if entry is None or Path(entry.findtext('wc-info/wcroot-abspath', '')).resolve() != root:
         raise ValueError('SVN 작업 사본 루트가 필요합니다')
     result = hashlib.sha256()
+    record_names = records.names(root)
 
     def record(*parts):
         result.update(json.dumps(parts, ensure_ascii=True, separators=(',', ':')).encode('ascii') + b'\n')
@@ -47,7 +51,7 @@ def fingerprint(root):
     for item in sorted(status.findall('.//entry'), key=lambda node: node.attrib['path']):
         path = root / item.attrib['path']
         rel = path.relative_to(root)
-        if rel.parts[:1] == ('.dev',):
+        if rel.parts[:1] and rel.parts[0] in record_names:
             continue
         wc = item.find('wc-status')
         kind = wc.attrib['item']

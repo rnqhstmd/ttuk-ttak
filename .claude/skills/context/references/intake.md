@@ -6,7 +6,7 @@ helper·모드 경로는 context/SKILL.md 위치 기준이며 Markdown 링크는
 
 문서 추출·결과 보고에는 [판단과 검증 전달](../../work/references/reviewability.md)을 적용한다. 기존 sources·decisions·observed-facts를 재사용하며 새 질문이나 파일을 의무화하지 않는다. 확인 사실·추정·미결정과 근거 절을 함께 전달하고 중요한 정책·숫자는 원문과 대조한다.
 
-새 요구·정책이 이전 팀 판단과 겹치는지는 현재 작업 트리의 `.dev/*/decisions.md`에서 이번 FR ID·정책 주제어를 먼저 검색해 본다. 나올 때만 [공유 결정 이력 대조](../../work/references/decision-history.md)로 관련 원문·후속 설계와 적용 범위를 확인하고, 나오지 않으면 이 대조를 건너뛴다. 현재 요구와 이전 선택의 관계·원문 포인터를 기존 sources/decisions에 보존하며 미해결 의미 충돌만 실제 응답을 기다린다.
+새 요구·정책이 이전 팀 판단과 겹치는지는 현재 작업 트리의 `dev/*/decisions.md`와 끝난 작업의 `dev/done/*.md`(옛 기록은 `.dev/*/decisions.md`)에서 이번 FR ID·정책 주제어를 먼저 검색해 본다. 나올 때만 [공유 결정 이력 대조](../../work/references/decision-history.md)로 관련 원문·후속 설계와 적용 범위를 확인하고, 나오지 않으면 이 대조를 건너뛴다. 현재 요구와 이전 선택의 관계·원문 포인터를 기존 sources/decisions에 보존하며 미해결 의미 충돌만 실제 응답을 기다린다.
 
 1. 사용자 메시지, 입력 문서의 관련 절, 기존 context의 관련 절을 한 번 수집한다. 긴 문서는 목차·해당 절부터 읽고 추가 근거가 필요할 때만 범위를 넓힌다. 후속 단계에는 원문 전문 대신 `path + section`, 관련 요구사항 ID, 이번 변경분을 넘긴다.
 2. `goal`, 사용자 요청의 종료 지점 `stop-at`, `sources`, `decisions`, `unresolved`를 정리한다. work가 불렀든 직접 호출됐든 인자나 인계 파일이 아니라 이번 대화의 요청에서 정하며, run 디렉토리·인계 파일·작업 상태를 만들지 않는다. 종료 지점이 따로 없으면 context와 계획을 정리하는 `intent: plan`, `stop-at: plan`이다. "컨텍스트만/이해만/정리만"이면 `intent: understand`, `stop-at: understand`다. 개발·커밋·PR은 여기서 실행하지 않는다.
@@ -36,7 +36,7 @@ helper·모드 경로는 context/SKILL.md 위치 기준이며 Markdown 링크는
 
 질문할 미정이 있을 때 모델이 문맥을 읽어 위 필드를 추출한 뒤 `scripts/intake.py`로 질문 선별을 정규화한다. helper는 자연어를 해석하거나 승인 진위를 판정하지 않으며 원장·계획을 수정하지 않는다. **실제 질문 도구는 `questions` 중 답이 없는 항목에만 호출**한다. 이 목록에서 선행 결정이 갖춰진 항목만 이번 차례에 보여준다. 이 파일은 Python 표준 라이브러리만 사용하며 소비 프로젝트의 scripts/를 가정하지 않는다.
 
-확인한 설치 스킬 경로의 helper에 BOM 없는 UTF-8 JSON을 stdin으로 넣고 stdout만 받는다 (Windows는 PowerShell에서 `python`, POSIX는 `python3`. PowerShell은 공통 실행 규약의 UTF-8 파이프 설정을 먼저 적용한다). 입력·결과 파일을 만들지 않는다. `.dev`에 임시 파일을 남기면 팀 공유 대상에 섞이기 때문이다.
+확인한 설치 스킬 경로의 helper에 BOM 없는 UTF-8 JSON을 stdin으로 넣고 stdout만 받는다 (Windows는 PowerShell에서 `python`, POSIX는 `python3`. PowerShell은 공통 실행 규약의 UTF-8 파이프 설정을 먼저 적용한다). 입력·결과 파일을 만들지 않는다. 작업 기록 폴더에 임시 파일을 남기면 팀 기록과 섞이기 때문이다.
 
 ```text
 python <확인한 context 설치 경로>/scripts/intake.py -

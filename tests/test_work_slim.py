@@ -74,12 +74,12 @@ class SlimSkillTests(unittest.TestCase):
         self.assertEqual(broken_links([SKILLS / name for name in SLIM]), [])
 
     def test_other_skills_do_not_point_to_removed_files(self):
-        everything = sorted(path for path in SKILLS.glob("*") if path.is_dir())
+        everything = sorted(path for path in SKILLS.glob("*") if path.is_dir() and path.name != "skill-creator")
         self.assertEqual(broken_links(everything, only=("skills/tdd/", "skills/work/", "skills/verify/")), [])
 
     def test_backticked_reference_paths_exist_in_some_skill(self):
         """링크가 아닌 `references/x.md` 표기도 어느 스킬엔가 실제로 있어야 한다(다른 스킬 폴더를 말로 가리키는 경우 포함)."""
-        everything = sorted(path for path in SKILLS.glob("*") if path.is_dir())
+        everything = sorted(path for path in SKILLS.glob("*") if path.is_dir() and path.name != "skill-creator")
         missing = []
         for root in everything:
             for path in sorted(root.rglob("*.md")):

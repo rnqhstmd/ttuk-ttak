@@ -17,9 +17,9 @@
 
 tdd의 설계 비판과 고영향 구현 리뷰에는 현재 계획·관련 인수 기준·팀 결정의 적용 범위와 원문 포인터를 전달한다. 새 세션도 같은 근거로 판단할 수 있게 하고 구현 세부사항은 RED 입력에서 제외한다.
 
-계획만·구조 파악·원인 조사·lens 분석처럼 파일을 쓰지 않는 요청에서 역할을 맡길 때도 [모델 정책](codex-models.md)대로 capabilities를 표준입력(`--capabilities -`)으로 넘기고 디스패치 근거는 대화로만 남긴다. 입력·기록 파일이나 `.dev`를 만들지 않으며 역할·allowlist 검증은 그대로 한다.
+계획만·구조 파악·원인 조사·lens 분석처럼 파일을 쓰지 않는 요청에서 역할을 맡길 때도 [모델 정책](codex-models.md)대로 capabilities를 표준입력(`--capabilities -`)으로 넘기고 디스패치 근거는 대화로만 남긴다. 입력·기록 파일이나 작업 기록 폴더(`dev/`)를 만들지 않으며 역할·allowlist 검증은 그대로 한다.
 
-오케스트레이터는 읽은 역할 본문·소비 프로젝트의 `AGENTS.md`/`CLAUDE.md` 지침·태스크 전문을 합쳐 실제 `collaboration.spawn_agent` 도구의 `message`에 전달한다. index의 `tools`는 아래 대응표로 변환해 **역할 지침**으로 같은 message에 넣는다. 예를 들어 reviewer의 `Read, Glob, Grep`는 읽기/검색을 위한 `exec_command`만 허용하고 빌드·테스트·상태변경·임의 명령은 금지한다고 전달한다. 해당 역할에 `Write`가 없지만 report 파일이 필요한 경우 자식은 형식에 맞는 결과를 반환하고 부모가 파일로 저장한다. red-writer의 Bash는 허용되더라도 역할 본문의 구현 코드 열람·수정 금지가 우선한다. 도구 목록을 하네스 권한 집행으로 주장하지 않는다.
+오케스트레이터는 읽은 역할 본문·소비 프로젝트의 `AGENTS.md`/`CLAUDE.md` 지침·태스크 전문을 합쳐 실제 `collaboration.spawn_agent` 도구의 `message`에 전달한다. index의 `tools`는 아래 대응표로 변환해 **역할 지침**으로 같은 message에 넣는다. 예를 들어 security-auditor의 `Read, Glob, Grep`는 읽기/검색을 위한 `exec_command`만 허용하고 빌드·테스트·상태변경·임의 명령은 금지한다고 전달한다. 해당 역할에 `Write`가 없지만 report 파일이 필요한 경우 자식은 형식에 맞는 결과를 반환하고 부모가 파일로 저장한다. reviewer·researcher·design-critic의 `Write`는 전달한 보고 파일 한 곳에만 쓰고 그 밖의 파일은 고치지 않는다고 전달한다. 코드를 고치거나 테스트를 돌리는 역할은 한 번에 하나만 띄우고 끝난 뒤 다음을 띄운다. red-writer의 Bash는 허용되더라도 역할 본문의 구현 코드 열람·수정 금지가 우선한다. 도구 목록을 하네스 권한 집행으로 주장하지 않는다.
 
 | 역할 tools 원문 | Codex에서 가능한 대응 | 전달할 제약 |
 |---|---|---|

@@ -10,6 +10,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import records  # noqa: E402
+
 
 def git(root, *args, difference=False, index=None, stdin=None):
     """git을 실행해 stdout 바이트를 돌려준다. 소스 인코딩을 바꾸지 않도록 디코딩하지 않는다."""
@@ -55,10 +58,11 @@ def collect(payload):
         own = None
     revision = text(root, 'rev-parse', '--verify', '--end-of-options', base + '^{commit}').strip()
     ancestor = text(root, 'merge-base', 'HEAD', revision).strip()
-    excluded = [':(exclude).dev'] + ([':(exclude,literal)' + own] if own else [])
+    names = records.names(root)
+    excluded = records.exclude_pathspecs(root) + ([':(exclude,literal)' + own] if own else [])
     tracked = text(root, 'diff', '--name-only', '-z', ancestor, '--', '.', *excluded).split('\x00')
     untracked = [p for p in text(root, 'ls-files', '--others', '--exclude-standard', '-z').split('\x00')
-                 if p and p != '.dev' and not p.startswith('.dev/') and p != own]
+                 if p and not records.is_record(p.rstrip('/'), names) and p != own]
     files = sorted(set(p for p in tracked + untracked if p))
 
     with tempfile.TemporaryDirectory(prefix='ttuk-review-') as directory:

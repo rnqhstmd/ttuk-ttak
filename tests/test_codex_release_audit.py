@@ -71,33 +71,40 @@ class CommitRunInputExclusionTests(unittest.TestCase):
                                   ".dev/feat-x/decisions.md", ".dev/feat-x/state.md", "src/App.java"])
 
 
-LEGACY_MARKERS = ("제거", "레거시", "기존 dev", "pipeline: dev", "구버전")
+# 2.0.0의 스킬 dev를 부르는 꼴. 작업 기록 폴더도 dev라서 글자만으로는 가릴 수 없다.
+# `dev/plan.md`나 `/dev/*` 같은 경로와 `pipeline: dev` 같은 값은 해당하지 않는다.
+REMOVED_SKILL_CALL = re.compile(r"(?<![\w./-])/dev(?![\w:/.-])|ttuk-ttak:dev(?![\w-])")
 CURRENT_GUIDES = (
     COMMIT, PULL_REQUEST,
-    *sorted((SKILLS / "setup").rglob("*.md")),
+    *sorted((SKILLS / "pull-request").rglob("*.md")),
+    SKILLS / "work/references/settings.md",
+    SKILLS / "verify/references/project-types.md",
+    SKILLS / "verify/references/project-type-hints.md",
     *sorted((SKILLS / "edge-cases").rglob("*.md")),
-    *sorted((SKILLS / "visualize").rglob("*.md")),
     *sorted((ROOT / "agents").glob("*.md")),
     ROOT / ".claude/rules/skill-routing.md",
     ROOT / "README.md", ROOT / "index.html",
     *(ROOT / "docs" / name for name in (
         "guide.md", "codex-guide.md", "onboarding-guide.md", "prompt-examples.md", "tdd-guide.md",
-        "test-harness-guide.md", "visualize-guide.md", "design-decisions.md")),
+        "test-harness-guide.md", "design-decisions.md")),
 )
 
 
-DEV_SKILL = re.compile(r"(?<![A-Za-z0-9_./-])(?:/(?:ttuk-ttak:)?)?dev(?![A-Za-z0-9_./-]|`/`build`)")  # `dev`/`build`는 npm 스크립트
-
-
 class RemovedDevPipelineGuidanceTests(unittest.TestCase):
-    """F32: 현행 안내는 제거된 dev를 쓰라고 하지 않는다. 레거시 처리 문맥만 남는다."""
+    """F32: 현행 안내는 없앤 스킬 dev를 부르라고 하지 않는다."""
 
-    def test_every_ttuk_dev_mention_is_legacy_context(self):
+    def test_removed_skill_is_never_offered_as_a_command(self):
         for path in CURRENT_GUIDES:
             for number, line in enumerate(text(path).splitlines(), 1):
-                if DEV_SKILL.search(line):
-                    with self.subTest(path=path.relative_to(ROOT).as_posix(), line=number):
-                        self.assertTrue(any(marker in line for marker in LEGACY_MARKERS), line.strip())
+                with self.subTest(path=path.relative_to(ROOT).as_posix(), line=number):
+                    self.assertNotRegex(line, REMOVED_SKILL_CALL)
+
+    def test_pattern_tells_the_removed_skill_from_the_record_folder(self):
+        for call in ("`/dev`를 쓰세요", "/dev 로그인 구현", "/ttuk-ttak:dev 로그인 구현", 'Skill("ttuk-ttak:dev")'):
+            self.assertRegex(call, REMOVED_SKILL_CALL)
+        for current in ("`dev/plan.md`", "`.dev`·`dev` 기록 폴더", "/dev/*/state.md", "> /dev/null", "`pipeline: dev`",
+                        "/ttuk-ttak:work dev 서버를 고쳐줘", "`npm run dev`"):
+            self.assertNotRegex(current, REMOVED_SKILL_CALL)
 
     def test_agent_descriptions_name_their_current_callers(self):
         def description(name):

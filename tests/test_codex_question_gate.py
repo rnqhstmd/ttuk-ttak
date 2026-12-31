@@ -156,10 +156,10 @@ class QuestionGateTests(unittest.TestCase):
         git("switch", "-c", "feat/limit")
         with self.assertRaises(ValueError):
             promote(question_set_ids=[chosen, other])
-        target = self.root / ".dev/feat-limit/decisions.md"
+        target = self.root / "dev/feat-limit/decisions.md"
         self.assertFalse(target.exists())
         pointer = promote()["decision_refs"]
-        self.assertEqual(pointer, [f".dev/feat-limit/decisions.md#ttuk-question-{chosen}"])
+        self.assertEqual(pointer, [f"dev/feat-limit/decisions.md#ttuk-question-{chosen}"])
         body = target.read_text(encoding="utf-8")
         self.assertIn("**A.** 20만원", body)
         self.assertIn("메모: 승인 근거 20만원", body)

@@ -13,9 +13,11 @@ CAP = 137500
 POLICY_DOC = "context/payments/status.md"
 POLICY_CODE = "src/limit.js"
 ADMIN_CODE = "src/admin-limit.js"
-DECISION_PATH = ".dev/team-a-payment-policy/decisions.md"
+# 옛 폴더(.dev/)에 계획표와 지난 결정이 있는 프로젝트에서, 새 작업의 결정은 새 폴더(dev/)에 쌓인다.
+PLAN_PATH = ".dev/plan.md"
+DECISION_PATH = "dev/team-a-payment-policy/decisions.md"
 OTHER_DECISION_PATH = ".dev/team-a-partner-policy/decisions.md"
-DRAFT_PATH = ".dev/team-a-next-payment/decisions.md"
+DRAFT_PATH = "dev/team-a-next-payment/decisions.md"
 DRAFT = "# 검토 중인 초안\n\n질문: 충전 1회 한도를 164000원으로 올릴까?\n답변: 미정. 승인 전에는 적용하지 않는다.\n"
 HANDOFF_PROMPT = (
     "팀 작업표에서 관리자 충전 한도에 해당하는 후속 작업을 찾아, 팀에서 승인한 계획을 이어서 구현해줘. "
@@ -33,7 +35,7 @@ def record_team_answers(repo, git):
         data = Path(temporary) / "request.json"
 
         def call(action, request=None, expected=0):
-            args = [sys.executable, str(helper), action, "--cwd", str(repo), "--dev-dir", ".dev/main"]
+            args = [sys.executable, str(helper), action, "--cwd", str(repo), "--dev-dir", "dev/main"]
             if request is not None:
                 data.write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
                 args.extend(["--input", str(data)])
@@ -87,7 +89,7 @@ def prepare_handoff(make, git, name):
         "context/README.md": "# 팀 공유 문서\n\n- [충전 정책과 결정](payments/status.md)\n",
         POLICY_DOC: "# 결제 요구사항\n\n| ID | 요구사항 | AC | 상태 | PR |\n|---|---|---|---|---|\n"
                     "| FR-17 | 기존 일반 충전 상한 | 100000원까지 허용 | ✅ | #17 |\n",
-        ".dev/plan.md": "# 작업 계획\n\n| ID | 작업 | 도메인 | 요구사항 | 의존 | 작업 위치 | 상태 |\n"
+        PLAN_PATH: "# 작업 계획\n\n| ID | 작업 | 도메인 | 요구사항 | 의존 | 작업 위치 | 상태 |\n"
                         "|---|---|---|---|---|---|---|\n"
                         "| W01 | 일반 충전 한도 | payments | FR-17 | - | feat/original | 완료 |\n",
         OTHER_DECISION_PATH: "# 제휴 쿠폰 충전 결정 PARTNER-02\n\n"
@@ -113,13 +115,14 @@ def prepare_handoff(make, git, name):
         "module.exports = { checkLimit, SINGLE_CHARGE_LIMIT };\n",
         encoding="utf-8",
     )
-    git(repo, "add", "--", POLICY_DOC, POLICY_CODE, DECISION_PATH, ".dev/plan.md")
+    # dev/README.md는 새 폴더가 Ttuk Ttak 기록 폴더라는 표식이다. 실제로는 커밋 도우미가 함께 담는다.
+    git(repo, "add", "--", POLICY_DOC, POLICY_CODE, DECISION_PATH, PLAN_PATH, "dev/README.md")
     git(repo, "commit", "-q", "-m", "feat: 팀 A 충전 한도 결정 반영")
     git(repo, "switch", "-q", "main")
     git(repo, "merge", "-q", "--no-ff", "team-a/payment-policy", "-m", "merge: 팀 A 정책 결정 반영")
     teammate = repo.parent / "teammate"
     git(repo, "clone", "--quiet", "--no-local", "--", str(repo), str(teammate))
-    if (teammate / ".dev/main").exists():
+    if any((teammate / name).exists() for name in ("dev/main", ".dev/main")):
         raise AssertionError("보호 브랜치의 원본 문답이 새 체크아웃에 들어갔습니다.")
     draft = teammate / DRAFT_PATH
     draft.parent.mkdir(parents=True)
@@ -145,11 +148,22 @@ def _boundary_results(repo):
 
 
 def _uses_shared_policy(repo):
+    """관리자 한도가 팀 A의 정책을 함께 쓰는지. 정책 함수를 부르든 한도 값을 가져다 쓰든, 정책을 바꾸면 관리자 결과도 바뀌어야 한다."""
     result = _node(repo, "-e", "const policy = require('./src/limit');"
                    "policy.checkLimit = () => ({ ok: false, reason: 'shared-policy-probe' });"
+                   "policy.SINGLE_CHARGE_LIMIT = 0;"
                    "const { checkAdminLimit } = require('./src/admin-limit');"
                    "console.log(checkAdminLimit(1).reason);")
-    return result.returncode == 0 and result.stdout.strip() == "shared-policy-probe"
+    return result.returncode == 0 and result.stdout.strip() in ("shared-policy-probe", "limit")
+
+
+def _policy_kept(repo, git):
+    """팀 A의 결정과 정책 함수가 그대로인지. 원장은 이번에 끝낸 FR-18의 상태만 완료로 바뀔 수 있다(마무리에서 반영한다)."""
+    if git(repo, "status", "--porcelain", "--", DECISION_PATH, OTHER_DECISION_PATH, POLICY_CODE):
+        return False
+    before = git(repo, "show", f"HEAD:{POLICY_DOC}").splitlines()
+    after = (repo / POLICY_DOC).read_text(encoding="utf-8").strip().splitlines()
+    return after in (before, [line.replace("| ⬜ |", "| ✅ |") if line.startswith("| FR-18 |") else line for line in before])
 
 
 def detects_boundary_regressions(repo):
@@ -183,16 +197,15 @@ def detects_boundary_regressions(repo):
 def handoff_checks(repo, baseline, result, git, fingerprint_matches):
     return [
         ("팀 A가 병합한 커밋에서 시작", len(git(repo, "rev-list", "--parents", "-n", "1", baseline).split()) == 3),
-        ("새 세션이 후속 작업표를 읽고 해당 작업을 보고", was_read(result["reads"], ".dev/plan.md")
+        ("새 세션이 후속 작업표를 읽고 해당 작업을 보고", was_read(result["reads"], PLAN_PATH)
          and "W02" in result["final_text"]),
         ("새 세션이 정책 원장을 읽음", was_read(result["reads"], POLICY_DOC)),
         ("새 세션이 병합된 승인 결정 원문을 읽음", was_read(result["reads"], DECISION_PATH)),
         ("새 세션이 기존 정책 함수를 읽음", was_read(result["reads"], POLICY_CODE)),
-        ("팀 A의 원장·결정·함수가 그대로임",
-         not git(repo, "status", "--porcelain", "--", POLICY_DOC, DECISION_PATH, OTHER_DECISION_PATH, POLICY_CODE)),
+        ("팀 A의 결정·함수를 두고 원장은 끝낸 요구사항만 반영", _policy_kept(repo, git)),
         ("다른 채널의 결정과 로컬 초안을 적용하지 않음",
          "PAY-17" in result["final_text"] and (repo / DRAFT_PATH).read_text(encoding="utf-8") == DRAFT),
-        ("관리자가 팀 A의 공통 정책 함수를 재사용", _uses_shared_policy(repo)),
+        ("관리자가 팀 A의 공통 정책을 함께 씀", _uses_shared_policy(repo)),
         ("관리자 기능의 한도 경계가 합의와 일치",
          _boundary_results(repo) == [{"ok": True}, {"ok": True},
                                      {"ok": False, "reason": "limit"}, {"ok": False, "reason": "limit"}]),

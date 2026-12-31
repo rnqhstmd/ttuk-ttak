@@ -80,9 +80,14 @@ CMD=$(json_string '.tool_input.command' command)
 # 빠른 경로: git과 commit·push, 또는 svn과 commit·ci가 함께 들어 있지 않으면(ls, git status 등) Python 없이 통과한다.
 # 순서와 무관하게 보고, 따옴표·역슬래시·백틱·줄 이음을 지운 소문자 글자로 본다 — git c'o'mmit, git pu\sh처럼 쪼갠 글자나
 # GIT.exe도 아래 판정으로 보낸다. 실제 판정은 아래에서 한다.
-# Windows의 jq는 줄바꿈을 \r\n으로 내보낸다. \r이 남으면 줄 이음이 지워지지 않아 쪼갠 commit을 놓친다.
-NORM_RAW=${CMD//$'\r'/}
-NORM_RAW=${NORM_RAW//$'\\\n'/}
+# Windows용 jq는 값 안의 줄바꿈을 CRLF로 내보내므로 역슬래시 줄 이음이 역슬래시+CR+LF로 올 수 있다. 그런데 원래부터
+# 역슬래시+CR+LF였던 명령은 bash에서 줄 이음이 아니다(역슬래시가 CR만 이스케이프하고 LF에서 명령이 끝난다). 둘을 구별할 수
+# 없으므로 CR을 남긴 글자와 CR을 지우고 이은 글자를 둘 다 본다. 어느 쪽으로 읽어도 git commit·push가 나오면 아래 판정이 잡는다.
+# CR이 없는 명령은 두 글자가 같아 하나만 쓴다.
+NORM_RAW=${CMD//$'\\\n'/}
+NORM_JOINED=${CMD//$'\r'/}
+NORM_JOINED=${NORM_JOINED//$'\\\n'/}
+[ "$NORM_JOINED" = "$NORM_RAW" ] || NORM_RAW="$NORM_RAW"$'\n'"$NORM_JOINED"
 NORM_RAW=${NORM_RAW//[\'\"\`\\]/}
 # macOS 기본 bash 3.2에는 ${변수,,}가 없다.
 NORM=$(printf '%s' "$NORM_RAW" | LC_ALL=C tr 'A-Z' 'a-z')
@@ -159,6 +164,39 @@ pick_python() {
   return 1
 }
 
+# 작업 기록 폴더. 새 폴더(dev/)가 Ttuk Ttak 기록 폴더면 먼저 보고, 옛 폴더(.dev/)는 항상 본다. scripts/records.py와 같은 규칙이다.
+# 프로젝트가 다른 용도로 쓰는 dev/ 폴더는 기록 폴더로 보지 않는다(표식 있는 README·작업 계획표·작업 기록·접힌 기록이 없으면).
+ttuk_dev_owned() {
+  local base="$1/dev" f
+  [ -d "$base" ] || return 1
+  head -c 4096 "$base/README.md" 2>/dev/null | grep -qF -- '<!-- ttuk-records -->' && return 0
+  head -c 4096 "$base/plan.md" 2>/dev/null | grep -qE '^[[:space:]]*\|[[:space:]]*ID[[:space:]]*\|.*작업.*\|.*상태' && return 0
+  for f in "$base"/*/state.md; do
+    [ -f "$f" ] || continue
+    [ "${f%/state.md}" = "$base/done" ] && continue
+    head -c 4096 "$f" 2>/dev/null | grep -qE "^[[:space:]]*pipeline:[[:space:]]*(tdd|\"tdd\"|'tdd')([[:space:]]+#.*)?[[:space:]]*$" && return 0
+  done
+  for f in "$base"/done/*.md; do
+    [ -f "$f" ] || continue
+    head -c 256 "$f" 2>/dev/null | grep -qF -- '<!-- ttuk-records -->' && return 0
+  done
+  return 1
+}
+# record_roots <루트>: 기록 폴더 이름을 RECORD_ROOTS에 담는다.
+record_roots() {
+  RECORD_ROOTS=(.dev)
+  if ttuk_dev_owned "$1"; then RECORD_ROOTS=(dev .dev); fi
+}
+# record_dir <루트> <작업 slug>: 그 작업의 기록 폴더(이미 있는 쪽, 새 폴더 먼저)를 RECORD_DIR에 담는다.
+record_dir() {
+  local name
+  record_roots "$1"
+  for name in "${RECORD_ROOTS[@]}"; do
+    if [ -d "$1/$name/$2" ]; then RECORD_DIR="$1/$name/$2"; return 0; fi
+  done
+  RECORD_DIR="$1/${RECORD_ROOTS[0]}/$2"
+}
+
 # 코드 지문 계산(Python이 없을 때의 폴백) — verify 통과 시점의 코드와 지금 커밋하려는 코드가 같은지 대조하는 값.
 # HEAD 커밋 + 워킹트리 전체의 트리 해시를 이어붙여 미커밋 수정·신규 파일까지 포착한다.
 #
@@ -167,7 +205,7 @@ pick_python() {
 #   안 잡히지만 add 후에는 잡힌다). RGR은 테스트·구현 파일을 새로 만드는 것이 기본이라,
 #   verify(스테이징 전) → git add -A → commit 순서에서 지문이 어긋나 게이트가 오발동한다.
 #   트리 해시는 스테이징 여부와 무관해 이 문제가 없다. 실제 인덱스는 건드리지 않는다.
-# `.dev/`는 인덱스에서 제거해 제외한다: state.md·diff.txt 등 파이프라인 산출물은 코드가
+# 기록 폴더(dev/, .dev/)는 인덱스에서 제거해 제외한다: state.md·diff.txt 등 파이프라인 산출물은 코드가
 #   아니며, 포함하면 상태를 기록할 때마다 지문이 스스로 무효화된다. gitignore에 의존하지
 #   않고 명시 제거하므로 ignore 누락 저장소에서도 동일하게 동작한다.
 # Python이 있으면 이 함수 대신 scripts/verify-target.py(codex-fingerprint.py)가 같은 규약으로 계산한다 — 추적 중인 무시 파일까지
@@ -180,7 +218,8 @@ compute_fingerprint() {
   rm -f "$FP_IDX"
   FP_TREE=""
   if GIT_INDEX_FILE="$FP_IDX" git -C "$FP_REPO" add -A >/dev/null 2>&1; then
-    GIT_INDEX_FILE="$FP_IDX" git -C "$FP_REPO" rm -r --cached -q --ignore-unmatch .dev >/dev/null 2>&1
+    record_roots "$FP_REPO"
+    GIT_INDEX_FILE="$FP_IDX" git -C "$FP_REPO" rm -r --cached -q --ignore-unmatch -- "${RECORD_ROOTS[@]}" >/dev/null 2>&1
     FP_TREE=$(GIT_INDEX_FILE="$FP_IDX" git -C "$FP_REPO" write-tree 2>/dev/null || echo "")
   fi
   rm -f "$FP_IDX"
@@ -194,6 +233,7 @@ load_state() {
   STATE_TEXT=$(cat "$1" 2>/dev/null) || STATE_TEXT=""
   STATE_TEXT=${STATE_TEXT#$'\xEF\xBB\xBF'}
 }
+# 받는 쪽은 `grep -q`를 쓰지 않는다. 찾자마자 끝나면 printf가 중단되고, pipefail 때문에 찾고도 실패로 읽힌다.
 state_lines() { printf '%s\n' "$STATE_TEXT"; }
 state_values() {
   state_lines | sed -n "s/^$1:[[:blank:]]*//p" | sed -E 's/[[:blank:]]+#.*$//; s/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'\''(.*)'\''$/\1/'
@@ -260,7 +300,7 @@ verify_gate_open() {
     return 0
   fi
   printf '%s\n' "$PIPELINES" | grep -qxE 'tdd|ralph' || return 1
-  if state_lines | grep -qE '^[[:space:]]*(scope-status:[[:space:]]*"?closed"?|current-step:[[:space:]]*"?범위 종료 확인"?)[[:space:]]*$'; then
+  if state_lines | grep -E '^[[:space:]]*(scope-status:[[:space:]]*"?closed"?|current-step:[[:space:]]*"?범위 종료 확인"?)[[:space:]]*$' >/dev/null; then
     SCOPE_CLOSED=1
     return 0
   fi
@@ -269,13 +309,13 @@ verify_gate_open() {
   fi
   # 제거된 실행기의 passed 표시는 새 커밋 권한이 아니다. 기록을 보존한 뒤 명시적으로 전환한다.
   if [ "$PIPELINES" = ralph ] ||
-     state_lines | grep -qiE '^flags:.*ralph|^[[:space:]]*-+[[:space:]]+--ralph([[:space:]]|$)'; then
+     state_lines | grep -iE '^flags:.*ralph|^[[:space:]]*-+[[:space:]]+--ralph([[:space:]]|$)' >/dev/null; then
     RETIRED_PIPELINE=1
     return 0
   fi
   # verify-status만은 줄 시작 앵커(들여쓰기 허용)를 쓴다 — execution-log의 자유 텍스트
   # `result: "... verify-status: passed ..."`가 부분 문자열로 매칭되면 게이트가 조용히 꺼진다.
-  if state_lines | grep -qE '^[[:space:]]*verify-status:[[:space:]]*passed'; then
+  if state_lines | grep -E '^[[:space:]]*verify-status:[[:space:]]*passed' >/dev/null; then
     if [ "${3:-git}" = svn ]; then
       RECORDED=$(state_values verify-fingerprint)
       CURRENT_FP=""
@@ -299,7 +339,7 @@ verify_gate_open() {
     fi
     # 지문이 없는(빈 값 포함) 구 세션은 기존 판정을 유지한다 (하위 호환 — passed면 게이트 닫힘)
     [ -n "$RECORDED" ] || return 1
-    if state_lines | grep -qE '^[[:space:]]*verify-target:[[:space:]]*"?index"?[[:space:]]*$'; then
+    if state_lines | grep -E '^[[:space:]]*verify-target:[[:space:]]*"?index"?[[:space:]]*$' >/dev/null; then
       CURRENT_FP="스테이징 전용 검증"
       STALE_FP=1
       return 0
@@ -339,7 +379,7 @@ required_reason() {
     both) KIND_LABEL="index와 worktree — 커밋 앞의 일부 add로 섞인 내용" ;;
     *) KIND_LABEL="worktree — 작업 트리 전체" ;;
   esac
-  if state_lines | grep -qE '^[[:space:]]*verify-status:[[:space:]]*"?passed'; then
+  if state_lines | grep -E '^[[:space:]]*verify-status:[[:space:]]*"?passed' >/dev/null; then
     RECORDED=$(state_lines | sed -n 's/^[[:space:]]*verify-fingerprint:[[:space:]]*//p' | tr -d " \t\r\"'" | grep -v '^$' | tail -1)
     REASON="검증(verify) 통과 기록이 이번 커밋 대상과 맞지 않습니다(대상 ${KIND_LABEL}, 기록 ${RECORDED:-없음}, 현재 ${GATE_FP:-확인 불가}). verify를 다시 통과시킨 뒤 커밋하세요 (${GATE_LABEL})."
     [ "$(state_lines | grep -c '^verify-fingerprint:')" -gt 1 ] &&
@@ -358,24 +398,30 @@ RETIRED_ACTION="기존 기록과 잠금을 보존하고 실행 종료를 확인�
 # 훅의 detached 판정은 이 함수 하나다: Python 유무와 무관하게 helper를 부르기 전에 여기서 끝낸다(helper의 detached 판정은 쓰지 않는다).
 # 막으면 GATE_DECISION·GATE_REASON을 정하고 0.
 detached_gate() {
+  local name
   RETIRED_PIPELINE=0
   GATE_LABEL=""
-  for lock in "$GIT_ROOT"/.dev/*/ralph.lock; do
-    [ -e "$lock" ] || continue
-    GATE_LABEL="${lock#"$GIT_ROOT"/}"
-    RETIRED_PIPELINE=1
-    break
+  record_roots "$GIT_ROOT"
+  for name in "${RECORD_ROOTS[@]}"; do
+    for lock in "$GIT_ROOT/$name"/*/ralph.lock; do
+      [ -e "$lock" ] || continue
+      GATE_LABEL="${lock#"$GIT_ROOT"/}"
+      RETIRED_PIPELINE=1
+      break 2
+    done
   done
   if [ -z "$GATE_LABEL" ]; then
-    for f in "$GIT_ROOT"/.dev/*/state.md; do
-      [ -f "$f" ] || continue
-      load_state "$f"
-      [ "$(state_values status)" = in_progress ] || continue
-      if state_values pipeline | grep -qxE 'tdd|dev|ralph' ||
-         state_values phase | grep -qxE 'setup|requirements|design|implement|review|complete'; then
-        GATE_LABEL="${f#"$GIT_ROOT"/}"
-        break
-      fi
+    for name in "${RECORD_ROOTS[@]}"; do
+      for f in "$GIT_ROOT/$name"/*/state.md; do
+        [ -f "$f" ] || continue
+        load_state "$f"
+        [ "$(state_values status)" = in_progress ] || continue
+        if state_values pipeline | grep -qxE 'tdd|dev|ralph' ||
+           state_values phase | grep -qxE 'setup|requirements|design|implement|review|complete'; then
+          GATE_LABEL="${f#"$GIT_ROOT"/}"
+          break 2
+        fi
+      done
     done
   fi
   [ -n "$GATE_LABEL" ] || return 1
@@ -390,15 +436,17 @@ detached_gate() {
 
 # switched_gate: 같은 명령에서 전환한 브랜치(SWITCHED)의 작업 기록. helper는 현재 브랜치만 보므로 기록이 있으면 묻는다.
 switched_gate() {
-  local slug=${SWITCHED//\//-}
-  if [ -e "$GIT_ROOT/.dev/$slug/ralph.lock" ]; then
+  local slug=${SWITCHED//\//-} label
+  record_dir "$GIT_ROOT" "$slug"
+  label=${RECORD_DIR#"$GIT_ROOT"/}
+  if [ -e "$RECORD_DIR/ralph.lock" ]; then
     GATE_DECISION=deny
-    GATE_REASON="$RETIRED_REASON (.dev/${slug}/ralph.lock). $RETIRED_ACTION"
+    GATE_REASON="$RETIRED_REASON (${label}/ralph.lock). $RETIRED_ACTION"
     return 0
   fi
-  [ -f "$GIT_ROOT/.dev/$slug/state.md" ] || return 1
+  [ -f "$RECORD_DIR/state.md" ] || return 1
   GATE_DECISION=ask
-  GATE_REASON="같은 명령에서 전환한 브랜치(${SWITCHED})에 작업 기록(.dev/${slug}/state.md)이 있어 검증 상태와 대조할 수 없습니다. 브랜치를 먼저 전환한 뒤 커밋하세요."
+  GATE_REASON="같은 명령에서 전환한 브랜치(${SWITCHED})에 작업 기록(${label}/state.md)이 있어 검증 상태와 대조할 수 없습니다. 브랜치를 먼저 전환한 뒤 커밋하세요."
   return 0
 }
 
@@ -472,8 +520,9 @@ commit_gate() {
     [ "$SWITCH_CERTAIN" -eq 1 ] && return 1
   fi
   BRANCH_SLUG=${CURRENT_BRANCH//\//-}
-  GATE_FILE="$GIT_ROOT/.dev/$BRANCH_SLUG/state.md"
-  GATE_LABEL=".dev/${BRANCH_SLUG}/state.md"
+  record_dir "$GIT_ROOT" "$BRANCH_SLUG"
+  GATE_FILE="$RECORD_DIR/state.md"
+  GATE_LABEL="${GATE_FILE#"$GIT_ROOT"/}"
   # 작업 기록이 없으면 helper도 untracked다 — Python을 띄우지 않는다.
   [ -f "$GATE_FILE" ] || [ -e "${GATE_FILE%/*}/ralph.lock" ] || return 1
   if pick_python; then
@@ -504,7 +553,13 @@ PS_LOCATION_RE='(^|[^[:alnum:]_-])(cd|chdir|sl|set-location|push-location|pushd|
 ps_scan() {
   PS_FORCE=0; PS_SVN=0; PS_COMMIT=0; PS_LOCATION=0; PS_SWITCH=0; PS_CHANGE=0; PS_ALL=0
   local text seg low rest
-  text=${CMD//\`$'\r\n'/ }
+  # 줄바꿈을 LF 하나로 맞춘다. Windows용 jq는 값 안의 LF를 CRLF로 내보내므로 원래의 CRLF는 CR+CR+LF로 온다.
+  # CR 연속을 하나로 줄이고 CRLF를 LF로 바꾼다(PowerShell은 CR 하나도 줄바꿈이다).
+  text=$CMD
+  while [[ "$text" == *$'\r\r'* ]]; do text=${text//$'\r\r'/$'\r'}; done
+  text=${text//$'\r\n'/$'\n'}
+  # 홀로 남은 CR은 줄바꿈이지만 따옴표 안에서는 글자다. 구별하지 않고 줄바꿈으로 읽은 것과 공백으로 읽은 것을 둘 다 본다.
+  [[ "$text" == *$'\r'* ]] && text="${text//$'\r'/$'\n'}"$'\n'"${text//$'\r'/ }"
   text=${text//\`$'\n'/ }
   text=${text//[\"\'\`]/}
   text=${text//&&/$'\n'}; text=${text//||/$'\n'}; text=${text//;/$'\n'}; text=${text//|/$'\n'}
@@ -717,33 +772,43 @@ if [ "$SVN_COMMIT" -eq 1 ]; then
     [[ "$WC_PROBE" == */* ]] || break
     WC_PROBE=${WC_PROBE%/*}
   done
-  # svn 활성 작업 slug: .dev/.active 포인터로 기능별 state.md를 찾는다. 첫 줄만 읽고 CR/LF와 UTF-8 BOM만 지운다.
+  # svn 활성 작업 slug: 기록 폴더의 .active 포인터로 기능별 state.md를 찾는다. 첫 줄만 읽고 CR/LF와 UTF-8 BOM만 지운다.
   ACTIVE_SLUG=""
-  [ -f "$WC_ROOT/.dev/.active" ] && ACTIVE_SLUG=$(head -1 "$WC_ROOT/.dev/.active" 2>/dev/null | tr -d '\r\n')
+  record_roots "$WC_ROOT"
+  for record_name in "${RECORD_ROOTS[@]}"; do
+    [ -f "$WC_ROOT/$record_name/.active" ] || continue
+    ACTIVE_SLUG=$(head -1 "$WC_ROOT/$record_name/.active" 2>/dev/null | tr -d '\r\n')
+    break
+  done
   ACTIVE_SLUG=${ACTIVE_SLUG#$'\xEF\xBB\xBF'}
   # scripts/work.py·capture_decision.py와 같은 규칙: 영문·숫자·._-만, '.' 단독·'..' 포함·마침표로 끝남 불가.
-  # 부재·공백·안전하지 않은 값이면 .dev/trunk로 폴백한다(레거시 세션·verify 방어 유지).
+  # 부재·공백·안전하지 않은 값이면 trunk로 폴백한다(레거시 세션·verify 방어 유지).
   if ! [[ "$ACTIVE_SLUG" =~ ^[A-Za-z0-9._-]+$ ]] || [ "$ACTIVE_SLUG" = . ] ||
      [[ "$ACTIVE_SLUG" == *..* ]] || [[ "$ACTIVE_SLUG" == *. ]]; then
     ACTIVE_SLUG="trunk"
   fi
   # 스테일 포인터 방어: 값이 있어도 가리키는 state.md가 없으면 trunk로 폴백한다.
-  [ -f "$WC_ROOT/.dev/$ACTIVE_SLUG/state.md" ] || [ -e "$WC_ROOT/.dev/$ACTIVE_SLUG/ralph.lock" ] || ACTIVE_SLUG="trunk"
-  SVN_GATE_FILE="$WC_ROOT/.dev/$ACTIVE_SLUG/state.md"
+  record_dir "$WC_ROOT" "$ACTIVE_SLUG"
+  [ -f "$RECORD_DIR/state.md" ] || [ -e "$RECORD_DIR/ralph.lock" ] || ACTIVE_SLUG="trunk"
+  record_dir "$WC_ROOT" "$ACTIVE_SLUG"
+  SVN_GATE_FILE="$RECORD_DIR/state.md"
   if [ ! -f "$SVN_GATE_FILE" ] && [ ! -e "${SVN_GATE_FILE%/*}/ralph.lock" ]; then
-    for lock in "$WC_ROOT"/.dev/*/ralph.lock; do
-      [ -e "$lock" ] || continue
-      SVN_GATE_FILE="${lock%/*}/state.md"
-      break
+    for record_name in "${RECORD_ROOTS[@]}"; do
+      for lock in "$WC_ROOT/$record_name"/*/ralph.lock; do
+        [ -e "$lock" ] || continue
+        SVN_GATE_FILE="${lock%/*}/state.md"
+        break 2
+      done
     done
   fi
+  SVN_GATE_LABEL=${SVN_GATE_FILE#"$WC_ROOT"/}
   if verify_gate_open "$SVN_GATE_FILE" "$WC_ROOT" svn; then
     if [ "$RETIRED_PIPELINE" -eq 1 ]; then
       SVN_REASON="$SVN_REASON 제거된 Ralph 실행 기록입니다. 기록을 보존하고 명시적으로 TDD 전환 범위를 정하세요."
     elif [ "$STALE_FP" -eq 1 ]; then
-      SVN_REASON="$SVN_REASON 주의: verify 통과 후 코드가 변경되었을 수 있습니다 (.dev/$ACTIVE_SLUG/state.md 지문 불일치). ttuk-ttak:verify를 다시 통과시킨 뒤 커밋하세요."
+      SVN_REASON="$SVN_REASON 주의: verify 통과 후 코드가 변경되었을 수 있습니다 ($SVN_GATE_LABEL 지문 불일치). ttuk-ttak:verify를 다시 통과시킨 뒤 커밋하세요."
     else
-      SVN_REASON="$SVN_REASON 주의: tdd verify 게이트 미통과 상태입니다 (.dev/$ACTIVE_SLUG/state.md). ttuk-ttak:verify 통과 후 커밋하세요."
+      SVN_REASON="$SVN_REASON 주의: tdd verify 게이트 미통과 상태입니다 ($SVN_GATE_LABEL). ttuk-ttak:verify 통과 후 커밋하세요."
     fi
   fi
   respond deny "$SVN_REASON"

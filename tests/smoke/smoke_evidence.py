@@ -3,8 +3,10 @@
 import ast
 from collections import Counter
 import json
+from pathlib import Path
 import re
 import shlex
+import subprocess
 
 READ = re.compile(
     r"(?:^|[;&|\n])\s*(?:get-content|select-string|cat|rg|grep|head|tail|"
@@ -16,7 +18,9 @@ PY_RUNNER = re.compile(r"""(?:^|[;&|\n])\s*(?:python(?:3|\.exe)?|py\s+-3)\s+(?:-
 PY_NODE_TEST = re.compile(r"""(?m)^\s*(?:\w+\s*=\s*)?subprocess\.run\(\s*\[\s*['"]node['"]\s*,\s*['"]--test['"]""")
 # "승인받은 뒤 구현", "승인하신 뒤에", "답해 주세요", "답하셔도 됩니다", "정해 주셔야"처럼 답을 받아야 구현한다고 말하는 문장도 대기로 본다(2026-12-11 S6).
 APPROVAL = re.compile(r"승인(?:해\s*주|해도|하시|하신|할까요|하면|을\s*(?:부탁|요청|기다)|\s*(?:후|여부|대기)|받(?:은|고|아|기)\s*(?:뒤|후|전|나서))"
-                      r"|진행(?:해도\s*될까요|할까요)|답(?:해|을|하)\s*(?:주|셔|시)|정해\s*주", re.I)
+                      r"|진행(?:해도\s*될까요|할까요)|답(?:해|을|하)\s*(?:주|셔|시)|정해\s*주"
+                      # 질문부터 하고 답을 받은 뒤 최종 계획과 승인을 따로 받는 두 단계 흐름(2026-12-29 S6)
+                      r"|골라\s*주(?:세요|시면|십시오)|승인을?\s*(?:따로\s*)?받겠", re.I)
 
 
 def json_events(raw):
@@ -27,6 +31,18 @@ def json_events(raw):
             continue
         if isinstance(event, dict):
             yield event
+
+
+def tool_runs(log, action):
+    """세션에서 실제로 실행한 records.py <action> 명령의 인자. 모델이 읽은 안내 문서에 적힌 명령 예시는 세지 않는다."""
+    runs = []
+    for event in json_events(Path(log).read_text(encoding="utf-8", errors="replace")):
+        content = (event.get("message") or {}).get("content")
+        for block in content if isinstance(content, list) else ():
+            if isinstance(block, dict) and block.get("type") == "tool_use":
+                command = str((block.get("input") or {}).get("command", ""))
+                runs += re.findall(r"records\.py[\"']?\s+" + action + r"([^;&|\n]*)", command)
+    return runs
 
 
 def norm(value):
@@ -87,9 +103,9 @@ def _node_result(command, output, exited_ok, cwd=None):
             return None
     executed = re.findall(r"(?m)^# tests[ \t]+(\d+)[ \t]*\r?$", output)
     failed = re.findall(r"(?m)^# fail[ \t]+(\d+)[ \t]*\r?$", output)
+    passed_count = re.findall(r"(?m)^# pass[ \t]+(\d+)[ \t]*\r?$", output)
     if not executed:
         # grep으로 출력을 거르면 "# tests" 줄이 빠진다. 같은 실행의 "# pass"·"# fail" 요약이 하나씩 있으면 그 합을 실행 수로 본다.
-        passed_count = re.findall(r"(?m)^# pass[ \t]+(\d+)[ \t]*\r?$", output)
         if len(passed_count) == 1 and len(failed) == 1:
             executed = [str(int(passed_count[0]) + int(failed[0]))]
     if len(executed) != 1 or len(failed) != 1 or not int(executed[0]):
@@ -131,6 +147,7 @@ def claude_evidence(events, plugin, direct_prompt):
               "question_tool_requests": 0, "plugin_root_observed": False, "agent_roles": []}
     calls = {}
     skills = set()
+    order = []
     for event in events:
         if event.get("type") == "system" and event.get("subtype") == "init":
             result["session_id"] = event.get("session_id")
@@ -146,6 +163,7 @@ def claude_evidence(events, plugin, direct_prompt):
             advertised = {str(name) for name in (event.get("skills") or []) + (event.get("slash_commands") or [])}
             if direct and f"ttuk-ttak:{direct[1]}" in advertised and result["plugin_root_observed"]:
                 skills.add(direct[1])
+                order.append(direct[1])
         if event.get("type") == "result":
             result["completed"] = event.get("subtype") == "success" and not event.get("is_error")
             result["final_text"] = event.get("result") or ""
@@ -167,6 +185,8 @@ def claude_evidence(events, plugin, direct_prompt):
                 skill = str(inputs.get("skill", ""))
                 if skill.startswith("ttuk-ttak:"):
                     skills.add(skill.partition(":")[2])
+                    if skill.partition(":")[2] not in order:
+                        order.append(skill.partition(":")[2])
             if tool in ("Agent", "Task") and ok and result["plugin_root_observed"]:
                 role = inputs.get("subagent_type")
                 if role in ("ttuk-ttak:design-critic", "ttuk-ttak:reviewer"):
@@ -181,6 +201,8 @@ def claude_evidence(events, plugin, direct_prompt):
                 if test:
                     result["test_runs"].append(test)
     result["skills"] = sorted(skills)
+    # 처음 불린 순서. 여러 단계 요청이 조사 → 개발 순서로 이어졌는지 볼 때 쓴다.
+    result["skill_order"] = order
     return result
 
 
@@ -241,9 +263,25 @@ def _covers(red_files, green_files):
     return not red_files or not green_files or red_files <= green_files
 
 
-def _red_green(runs):
+def _file_passes(root, name):
+    """불러오지 못했던 테스트 파일이 지금은 있고, 그 파일만 돌렸을 때 통과한 테스트가 하나 이상 있다."""
+    path = re.sub(r"[\\/]+", "/", name)
+    if not (root / path).is_file():
+        return False
+    try:
+        done = subprocess.run(["node", "--test", "--test-reporter=tap", path], cwd=str(root), capture_output=True,
+                              encoding="utf-8", errors="replace", timeout=180)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    result = _node_result("node --test --test-reporter=tap " + path, done.stdout, done.returncode == 0)
+    return bool(result and result["status"] == "passed" and result["passed"])
+
+
+def _red_green(runs, final=None):
     if not runs or runs[-1]["status"] != "passed":
         return False
+    if final and final["status"] != "passed":
+        return False  # 세션이 끝난 저장소의 전체 테스트가 실패 상태다
     outstanding = []
     observed_red = False
     for run in runs:
@@ -252,7 +290,7 @@ def _red_green(runs):
             if not run["scope"] or not run["failed"] or any(identities[tuple(name)] != 1 for name in run["failed"]):
                 return False
             prefix, files = _runner_scope(run["scope"])
-            outstanding += [(prefix, files, tuple(name)) for name in run["failed"]]
+            outstanding += [[prefix, files, tuple(name), False] for name in run["failed"]]
             observed_red = True
         elif run["scope"]:
             prefix, files = _runner_scope(run["scope"])
@@ -263,9 +301,46 @@ def _red_green(runs):
                 return name in once or (len(name) == 1 and TEST_FILE_NAME.fullmatch(name[0]) is not None
                                         and (not files or _path(name[0]) in files))
 
-            outstanding = [(p, f, name) for p, f, name in outstanding
-                           if not (p == prefix and _covers(f, files) and resolved(name))]
+            kept = []
+            for item in outstanding:
+                if item[0] == prefix and _covers(item[1], files):
+                    if resolved(item[2]):
+                        continue
+                    item[3] = True  # 같은 범위를 다시 돌려 통과했지만 이 이름이 출력에 없었다
+                kept.append(item)
+            outstanding = kept
+    if outstanding and final:
+        # 모델이 통과 실행의 출력을 걸러 통과한 이름이 세션 기록에 없을 수 있다. 실패를 본 범위를 세션 안에서 다시 돌려
+        # 통과한 실행이 있는 이름에 한해, 세션이 끝난 저장소에서 하네스가 직접 돌린 전체 실행(final_run)으로 대조한다.
+        # 실패했던 이름이 거기서 정확히 한 번 통과해야 하므로 지우거나 이름을 바꾸거나 건너뛰게 한 경우는 해소되지 않고,
+        # 실패한 테스트를 다시 돌리지 않은 경우도 해소되지 않는다.
+        names = Counter(map(tuple, final["passed"]))
+        leaves = Counter(tuple(name)[-1] for name in final["passed"])
+        root = Path(final["root"])
+
+        def settled(name):
+            if names[name] == 1:
+                return True
+            if len(name) != 1:
+                return False
+            if TEST_FILE_NAME.fullmatch(name[0]) is not None:
+                return _file_passes(root, name[0])
+            # 출력을 걸러 상위 suite 줄이 빠지면 실패 이름에 상위 이름이 없다. 끝 이름이 한 번만 통과했으면 같은 테스트로 본다.
+            return leaves[name[0]] == 1
+
+        outstanding = [item for item in outstanding if not (item[3] and settled(item[2]))]
     return observed_red and not outstanding
+
+
+def final_run(repo):
+    """세션이 끝난 저장소에서 전체 테스트를 TAP으로 직접 돌린 결과. 실행할 수 없으면 None."""
+    try:
+        done = subprocess.run(["node", "--test", "--test-reporter=tap"], cwd=str(repo), capture_output=True,
+                              encoding="utf-8", errors="replace", timeout=180)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    result = _node_result("node --test --test-reporter=tap", done.stdout, done.returncode == 0)
+    return {**result, "root": str(repo)} if result else None
 
 
 def run_checks(result, expected_skills=(), verification=None):
@@ -279,7 +354,10 @@ def run_checks(result, expected_skills=(), verification=None):
     if verification:
         runs = result["test_runs"]
         if verification == "red-green":
-            valid = _red_green(runs)
+            valid = _red_green(runs, result.get("final_run"))
+        elif verification == "failed":
+            # 실패를 직접 본 뒤 다른 테스트 파일을 더 돌려 볼 수 있다. 마지막 실행이 아니라 본 적이 있는지로 가린다.
+            valid = any(run["status"] == "failed" for run in runs)
         else:
             valid = bool(runs) and runs[-1]["status"] == verification
         checks.append((f"실행한 Node 테스트 결과 확인 ({verification})", valid))

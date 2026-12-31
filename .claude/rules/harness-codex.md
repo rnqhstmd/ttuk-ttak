@@ -12,11 +12,11 @@ codex.cmd plugin add ttuk-ttak@ttuk-ttak
 codex.cmd plugin list --json
 ```
 
-Codex 입력창의 `/skills`에서 13개 Ttuk Ttak 스킬을 확인한다. `source:url,url:./`는 Git source이고, 개발 중 임시 marketplace에는 `source:local,path:./`를 사용한다. Git source의 실제 cache 경로와 사용자 홈은 `codex.cmd plugin list --json`으로 확인한다. subprocess의 홈 환경변수가 사용자 홈과 다를 수 있으므로 홈 디렉토리를 추측해 수동 복사하지 않는다. 개발용 `skill-creator` junction은 릴리스 스킬 목록에 포함하지 않는다.
+Codex 입력창의 `/skills`에서 11개 Ttuk Ttak 스킬을 확인한다. `source:url,url:./`는 Git source이고, 개발 중 임시 marketplace에는 `source:local,path:./`를 사용한다. Git source의 실제 cache 경로와 사용자 홈은 `codex.cmd plugin list --json`으로 확인한다. subprocess의 홈 환경변수가 사용자 홈과 다를 수 있으므로 홈 디렉토리를 추측해 수동 복사하지 않는다. 개발용 `skill-creator` junction은 릴리스 스킬 목록에 포함하지 않는다.
 
 ## 역할·도구 매핑
 
-Codex 스킬은 `../skills/work/references/codex-runtime.md`를 읽는다. 배포된 `codex-roles/index.json`에서 역할 이름별 `tier`, `file`, `tools`를 읽고 해당 역할 본문·도구 제약·소비 프로젝트 지침·태스크 prompt 전문을 `spawn_agent` message에 전달한다. reviewer처럼 `Read/Glob/Grep`만 가진 역할은 읽기/검색용 명령만 사용하고 보고서 파일은 부모가 저장한다. red-writer의 구현 코드 미열람 지침을 부모 대화 fork로 깨지 않도록 `fork_turns: "none"`을 쓴다.
+Codex 스킬은 `../skills/work/references/codex-runtime.md`를 읽는다. 배포된 `codex-roles/index.json`에서 역할 이름별 `tier`, `file`, `tools`를 읽고 해당 역할 본문·도구 제약·소비 프로젝트 지침·태스크 prompt 전문을 `spawn_agent` message에 전달한다. reviewer·researcher·design-critic처럼 코드를 읽기만 하는 역할은 읽기/검색용 명령만 사용하고, 전달받은 보고 파일 한 곳에만 쓴다. 자식이 파일을 쓸 수 없는 세션에서는 부모가 돌려받은 전문을 그 경로에 저장한다. red-writer의 구현 코드 미열람 지침을 부모 대화 fork로 깨지 않도록 `fork_turns: "none"`을 쓴다.
 
 실제 `spawn_agent` 스키마를 확인하고 [모델 정책](../skills/work/references/codex-models.md)의 설치된 helper로 역할 티어·allowlist를 함께 해석한다. 모델 override에는 `fork_turns: "none"`을 쓰고, `agent_type`은 생략하거나 허용된 `default`를 쓴다. 고정 모델이 붙은 하네스 기본 역할을 Ttuk Ttak 역할 대용으로 선택하지 않는다. 역할 원본의 모델은 index 생성기가 티어로 옮긴다(`opus` → high). 현재 Ttuk Ttak 역할 9개는 모두 `opus`(high)다. 요청 모델과 실제 확인 가능한 관측 모델을 구분해 기록한다. `allowed-tools`는 Codex 권한 설정이 아니므로 도구 강제가 이루어진다고 주장하지 않는다.
 

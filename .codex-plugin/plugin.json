@@ -1,7 +1,7 @@
 {
   "name": "ttuk-ttak",
-  "version": "4.1.2",
-  "description": "프로젝트 지식 관리와 TDD 개발·실행 검증·PR을 지원합니다. v4.0.0에서 개발 스킬을 진행 순서 대신 목표·제약·완료 기준으로 다시 썼습니다.",
+  "version": "5.0.0",
+  "description": "프로젝트 지식 관리와 TDD 개발·실행 검증·PR을 지원합니다. v5.0.0에서 작업 기록을 dev/ 폴더로 정리했습니다.",
   "author": {
     "name": "rnqhstmd",
     "url": "https://github.com/rnqhstmd"
@@ -28,7 +28,7 @@
   "interface": {
     "displayName": "Ttuk Ttak",
     "shortDescription": "프로젝트 이해·TDD·엣지케이스 조사·검증·PR",
-    "longDescription": "프로젝트 지식 관리와 TDD 개발·실행 검증·PR을 지원합니다. v4.0.0에서 개발 스킬을 진행 순서 대신 목표·제약·완료 기준으로 다시 썼습니다.",
+    "longDescription": "프로젝트 지식 관리와 TDD 개발·실행 검증·PR을 지원합니다. v5.0.0에서 작업 기록을 dev/ 폴더로 정리했습니다.",
     "developerName": "rnqhstmd",
     "category": "Developer Tools",
     "capabilities": [

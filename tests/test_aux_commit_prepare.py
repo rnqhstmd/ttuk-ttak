@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from unittest import mock
 
 from test_aux_delivery import INDEX, DeliveryFixture
 
@@ -75,6 +76,20 @@ class CommitPrepareTests(DeliveryFixture):
         path = self.parent / 'commit-message.txt'
         path.write_bytes(content.encode('utf-8'))
         return path
+
+    def test_commit_drops_tool_attribution_but_keeps_people(self):
+        self.write(self.root, 'app.txt', 'changed\n')
+        path = self.message('feat: 한도 추가\n\n- 한도를 검사한다\n\n'
+                            'Co-Authored-By: 김하늘 <haneul@example.invalid>\n'
+                            'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n'
+                            'Claude-Session: https://claude.ai/code/session_1\n'
+                            '🤖 Generated with [Claude Code](https://claude.com/claude-code)\n')
+        before = path.read_bytes()
+        result = self.commit(self.index('prepare')['snapshot'], messageFile=str(path))
+        body = self.git(self.root, 'log', '-1', '--format=%B').stdout.strip()
+        self.assertEqual(body, 'feat: 한도 추가\n\n- 한도를 검사한다\n\nCo-Authored-By: 김하늘 <haneul@example.invalid>')
+        self.assertEqual(len(result['removedTrailers']), 3)
+        self.assertEqual(path.read_bytes(), before, '받은 메시지 파일은 고치지 않는다')
 
     def commit(self, snapshot, success=True, claude_code=False, **fields):
         if 'messageFile' not in fields:
@@ -361,6 +376,26 @@ class CommitPrepareTests(DeliveryFixture):
         self.write(self.root, 'app.txt', 'changed\n')
         self.helper(INDEX, {'action': 'prepare', 'cwd': str(self.root), 'paths': ['no-such-file.txt']}, success=False)
         self.assertEqual(self.staged(), [])
+
+    def test_git_that_dies_without_a_message_is_named_with_its_exit_code(self):
+        spec = importlib.util.spec_from_file_location('ttuk_commit_index', INDEX)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        died = subprocess.CompletedProcess([], 0xC0000142, b'', b'')
+        with mock.patch.object(module.subprocess, 'run', return_value=died), self.assertRaises(ValueError) as caught:
+            module.git(self.root, '--literal-pathspecs', 'add', '-A')
+        self.assertIn('git add', str(caught.exception))
+        self.assertIn('0xc0000142', str(caught.exception))
+
+    def test_restore_removes_its_backup_and_a_second_use_asks_to_prepare_again(self):
+        self.write(self.root, 'app.txt', 'changed\n')
+        other, prepared = Path(self.snapshot()), Path(self.index('prepare')['snapshot'])
+        self.index('restore', snapshot=str(prepared))
+        self.assertEqual((prepared.exists(), other.exists()), (False, True))
+        self.assertEqual(self.git(self.root, 'diff', '--cached', '--name-only').stdout, '')
+        proc = self.helper(INDEX, {'action': 'commit', 'cwd': str(self.root), 'snapshot': str(prepared),
+                                   'messageFile': str(self.write(self.parent, 'm.txt', 'fix: 요약\n'))}, success=False)
+        self.assertIn('prepare부터', proc.stderr)
 
     def test_prepare_keeps_the_snapshot_when_restore_fails(self):
         """되돌리기까지 실패하면 원래 스테이징의 유일한 사본을 지우지 않고 위치를 알린다."""

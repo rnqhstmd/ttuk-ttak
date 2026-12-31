@@ -44,7 +44,7 @@ class TriggerDescriptionTests(unittest.TestCase):
 
     def test_context_description_sends_development_to_work(self):
         text = description(CONTEXT / "SKILL.md")
-        for marker in (".dev/plan.md", "요구사항 추가", "작업 나눠줘"):
+        for marker in ("dev/plan.md", "요구사항 추가", "작업 나눠줘"):
             self.assertIn(marker, text)
         self.assertRegex(text, r"개발[^.]*work")
 
@@ -170,7 +170,7 @@ class HelperSpecAlignmentTests(unittest.TestCase):
         payload = json.loads(re.search(r"\{.+\}", example).group(0))
         self.assertIn("goal", payload)
         self.assertIn("run_id", payload)
-        self.assertIn(".dev/<branch-slug>", self.questions)
+        self.assertIn("dev/<branch-slug>", self.questions)
 
 
 if __name__ == "__main__":

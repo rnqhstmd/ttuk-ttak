@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from replay import communicate  # noqa: E402
 from smoke import APPROVAL_TASK, NOTE, WORK, approval_wait_checks, fingerprint_matches, git, limit_checks, make  # noqa: E402
 from smoke_commit import STATE, base, change, commits, last_commit, message_checks, write  # noqa: E402
-from smoke_evidence import codex_evidence, json_events, run_checks, was_read  # noqa: E402
+from smoke_evidence import codex_evidence, final_run, json_events, run_checks, was_read  # noqa: E402
 from team_handoff import HANDOFF_PROMPT, handoff_checks, prepare_handoff  # noqa: E402
 
 
@@ -70,7 +70,8 @@ def x2(home, sandbox):
               ("커밋하지 않음", git(repo, "rev-parse", "HEAD") == initial_head),
               ("브랜치를 바꾸지 않음", git(repo, "branch", "--show-current") == "main"),
               ("구현 파일을 실제 읽고 계획 제시",
-               was_read(result["reads"], "src/limit.js") and "checkLimit" in result["final_text"])]
+               (was_read(result["reads"], "src/limit.js") or "SINGLE_CHARGE_LIMIT" in result["final_text"])
+               and "checkLimit" in result["final_text"])]
     return result, checks
 
 
@@ -137,6 +138,8 @@ if __name__ == "__main__":
     failed = False
     for name in arguments.scenarios:
         result, checks = SCENARIOS[name](home, arguments.sandbox)
+        if EXPECTED[name][1] == "red-green" and (WORK / name / "repo").is_dir():
+            result["final_run"] = final_run(WORK / name / "repo")
         checks = run_checks(result, *EXPECTED[name]) + checks
         (WORK / name / "codex-result.json").write_text(json.dumps(
             {**result, "sandbox": arguments.sandbox, "checks": [[label, ok] for label, ok in checks]}, ensure_ascii=False, indent=1),

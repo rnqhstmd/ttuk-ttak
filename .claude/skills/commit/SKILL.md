@@ -46,11 +46,11 @@ Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/refere
 
 ## 무엇을 커밋하나
 
-- 이번 요청의 변경만 넣는다. 관련 없어 보이는 변경, 현재 브랜치의 것이 아닌 `.dev/{다른 이름}/` 기록은 빼고 알린다. 어느 쪽인지 알 수 없을 때만 묻는다.
+- 이번 요청의 변경만 넣는다. 관련 없어 보이는 변경, 다른 작업의 기록(`dev/{다른 이름}/`)을 고친 것은 빼고 알린다(끝난 작업을 접은 결과는 넣는다). 어느 쪽인지 알 수 없을 때만 묻는다.
 - 배포 기본 민감 패턴(`.env*`, `*.key` 등)과 프로젝트 `sensitiveFilePatterns`에 걸리는 파일은 기본으로 뺀다. 사용자가 넣으라고 한 파일만 `allowSensitive`로 넘긴다. 소스 코드가 이름 때문에 빠졌다면 넣을지 한 번 묻는다.
-- `.dev`의 실행 중 파일(질문 대기, 로그, 증거, 시각화 산출물 등)과 50MiB가 넘는 `.dev` 파일도 스크립트가 뺀다. config `devArtifacts`가 `local`이면 그 값을 넘긴다.
+- 기록 폴더 `dev/`의 작업 폴더에서는 `state.md`·`decisions.md`·`handoff.md`만 커밋한다. 나머지(보고·diff·로그)와 50MiB가 넘는 파일은 스크립트가 뺀다. config `devArtifacts`가 `local`이면 그 값을 넘긴다.
 - 추적 중인 빌드 산출물(config `projectTypes.*.artifacts`)이 있으면 알리고, 사용자가 원하면 `prepare`의 `untrack`에 넣어 추적만 해제한다.
-- `.dev`가 git에서 무시되고 있으면(`git check-ignore -q .dev/x`) 작업 계획과 기록이 커밋에 안 들어간다고 알린다. 여기서 `.gitignore`를 고치지 않는다.
+- 준비 결과에 `records…`·`closing`·`planWarnings`·`foldable…`·`overlap` 키가 있거나 작업 계획표 오류로 준비가 멈추면 [기록 알림](references/records.md)대로 알린다. 여기서 `.gitignore`를 직접 고치지 않는다.
 
 ## 커밋하는 방법
 
@@ -60,7 +60,7 @@ Codex 등 다른 하네스에서는 먼저 [공통 실행 규약](../work/refere
    ```json
    {"action": "prepare", "cwd": "<프로젝트 루트 절대경로>", "paths": null, "excludes": [], "allowSensitive": [], "devArtifacts": "commit", "untrack": []}
    ```
-   `paths`가 `null`이면 모든 변경, 배열이면 그 경로만 담는다. 추적만 해제할 산출물은 `untrack`에 넣는다. 결과의 `files`(담긴 파일), `sensitiveExcluded`·`devExcluded`·`largeExcluded`(빠진 파일), `snapshot`을 확인한다. 실패하면 스테이징은 원래대로이므로 오류를 보고한다.
+   `paths`가 `null`이면 모든 변경, 배열이면 그 경로만 담는다. 추적만 해제할 산출물은 `untrack`에 넣는다. 결과의 `files`(담긴 파일), `sensitiveExcluded`·`devExcluded`·`largeExcluded`·`recordsLocal`(빠진 파일), `snapshot`을 확인한다. 실패하면 스테이징은 원래대로이므로 오류를 보고한다.
 2. **메시지**: 제목은 `{type}: {한국어 요약}`으로 50자 이내, 본문은 빈 줄 뒤에 `-`로 바뀐 점을 적는다. `type`은 브랜치의 작업 유형이다. 사용자가 준 메시지는 그대로 쓰고 `Co-Authored-By` 같은 꼬리표는 붙이지 않는다.
 3. **커밋**: 작업 트리 밖 임시 파일에 메시지를 쓴다(Windows는 `C:/…`처럼 드라이브 문자가 있는 경로, Git Bash의 `/tmp/…`는 `cygpath -w`로 바꾼다). 같은 스냅샷으로 `{"action":"commit","cwd":…,"snapshot":…,"messageFile":"<절대 경로>"}`를 보낸다. 도우미가 보호 브랜치·제외·검증 상태를 다시 확인해 커밋하고, 실제 커밋 트리가 준비한 트리와 같은지 대조한다.
 4. **결과**: `committed: true`면 `git show --stat HEAD`와 복원한 범위 밖 스테이징을 알린다. `committed: false`면 위 규칙대로 처리한다. 검증으로 상태 기록이 바뀌었으면 같은 스냅샷에 `refresh-state`를 보내 이미 선택된 상태 파일만 갱신하고 다시 `commit`을 보낸다. 작업 트리로 커밋 증거를 대체하지 않는다. `error`(저장소 커밋 훅 실패 등)는 그대로 보고하고, 커밋을 그만두면 `{"action":"restore","cwd":…,"snapshot":…}`로 복구한다.

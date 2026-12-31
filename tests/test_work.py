@@ -310,7 +310,7 @@ class InstalledSkillResourceTests(unittest.TestCase):
 
     def test_split_skills_resolve_read_pointers_after_install_relocation(self):
         source = Path(__file__).resolve().parents[1] / ".claude" / "skills"
-        skills = ("work", "tdd", "edge-cases", "setup", "humanizer", "visualize", "verify")
+        skills = ("work", "tdd", "edge-cases", "pull-request", "humanizer", "verify")
         with tempfile.TemporaryDirectory(prefix="ttuk-installed-") as directory:
             installed = Path(directory) / "plugin" / ".claude" / "skills"
             for name in skills:

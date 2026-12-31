@@ -35,7 +35,7 @@ cd C:\path\to\your-project
 codex.cmd
 ```
 
-Codex 입력창의 `/skills`에서 Ttuk Ttak 스킬 13개를 확인하고, `/hooks`에서 Ttuk Ttak 훅 정의와 신뢰 상태를 확인합니다. 훅이 표시되지 않거나 신뢰되지 않으면 보호 훅이 실행된다고 볼 수 없습니다.
+Codex 입력창의 `/skills`에서 Ttuk Ttak 스킬 11개를 확인하고, `/hooks`에서 Ttuk Ttak 훅 정의와 신뢰 상태를 확인합니다. 훅이 표시되지 않거나 신뢰되지 않으면 보호 훅이 실행된다고 볼 수 없습니다.
 
 ## 2. 채팅으로 사용
 
@@ -49,7 +49,7 @@ ttuk-ttak:work로 로그인 입력 검증 기능을 구현해줘.
 
 tdd는 목표, 제약, 완료 기준을 지키며 진행 방법을 스스로 정합니다. 바뀐 동작은 실패하는 테스트로 먼저 확인하고, 마지막에 verify(관련 테스트·빌드)를 통과시킵니다. 앱 실행 확인은 요청했을 때만 합니다. 기본은 검증하고 보고하는 데까지이며, 커밋·PR은 요청했거나 설정 `workflowDefaults.stopAt`에 정했을 때만 합니다.
 
-설정은 프로젝트의 `.claude/config.json`을 Claude Code와 함께 씁니다. 테스트·빌드 명령은 처음 검증할 때 프로젝트 `CLAUDE.md`와 빌드 파일에서 찾아 검증을 시작하기 전에 `projectTypes`에 없는 값만 저장하고, PR 대상 브랜치를 물어서 정했으면 `conventions.baseBranch`에 저장합니다. `gh` 로그인과 `.dev` 공유 여부는 쓰는 시점에 확인합니다. 설정을 한 번에 점검·변경하거나 Google Chat 알림을 연결하려면 `ttuk-ttak:setup 스킬로 설정을 점검해줘`처럼 요청합니다. 기존 사용자 정의 설정은 보존합니다.
+설정은 프로젝트의 `.claude/config.json`을 Claude Code와 함께 씁니다. 테스트·빌드 명령은 처음 검증할 때 프로젝트 `CLAUDE.md`와 빌드 파일에서 찾아 검증을 시작하기 전에 `projectTypes`에 없는 값만 저장하고, PR 대상 브랜치를 물어서 정했으면 `conventions.baseBranch`에 저장합니다. `gh` 로그인과 작업 기록(`dev/`)의 공유 규칙은 쓰는 시점에 확인합니다. 설정을 보거나 바꾸려면 `ttuk-ttak:work 스킬로 설정을 보여줘`처럼, Google Chat 알림을 연결하려면 `ttuk-ttak:pull-request 스킬로 PR 알림을 연결해줘`처럼 요청합니다. 기존 사용자 정의 설정은 보존합니다.
 
 작업 계획(W)의 작업이면 선행과 배정을 확인하고 검증 결과를 받은 뒤 W 및 관련 원장에 반영합니다. 공통 브랜치가 있는 팀은 요청한 종료점이 원격 공유를 허용할 때 그 작업 브랜치에만 착수 기록을 올립니다. 로컬 실행, 원격 미확인, 공유된 배정은 구별해 보고합니다. 여러 작업에 적용할 확정 정책은 관련 context 문서에 결정 근거를 연결합니다. W가 없는 작은 수정을 팀 작업표나 요구사항 원장에 새로 등록하는 것은 요청받은 경우에만 합니다. 읽기 전용과 문서 수정 금지를 지킵니다.
 
@@ -109,7 +109,7 @@ Superpowers와 Ttuk Ttak은 별도 플러그인입니다. Ttuk Ttak 사용에 Su
 | 원하는 작업 | 채팅 예시 |
 |---|---|
 | Superpowers로 계획 작성 | `Superpowers writing-plans로 구현 계획을 작성해줘` |
-| Ttuk Ttak 설정 한 번에 점검(선택) | `ttuk-ttak:setup 스킬로 설정을 점검해줘` |
+| Ttuk Ttak 설정 확인·변경 | `ttuk-ttak:work 스킬로 설정을 보여줘` |
 | Ttuk Ttak으로 개발 시작 | `ttuk-ttak:work로 이 기능을 구현해줘` |
 | Ttuk Ttak으로 계획만 작성 | `ttuk-ttak:work로 이 기능의 계획만 작성해줘` |
 | Ttuk Ttak으로 구현부터 PR까지 | `ttuk-ttak:work로 이 기능을 구현하고 PR까지 올려줘` |
